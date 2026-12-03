@@ -34,3 +34,5 @@ When playback is idle, the last published palette/artwork remains available to t
 
 - LRCLIB may not have synced lyrics for every track; in that case the wallpaper displays the track title instead of inventing a lyric.
 - The player-to-wallpaper bridge is process-local and intended for the current app/player service process.
+
+CI is defined in `.github/workflows/android-build.yml`; the PR build workflow is configured for pull requests targeting `main`.
