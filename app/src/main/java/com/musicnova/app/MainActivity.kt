@@ -369,10 +369,10 @@ private fun HomeScreen(
             }
         }
         NavigationBar(containerColor = MusicNovaColors.Surface) {
-            listOf("Home", "Search", "Library", "Platforms", "Profile").forEachIndexed { i, label ->
+            listOf("Home", "Search", "Library", "Platforms", "Settings").forEachIndexed { i, label ->
                 NavigationBarItem(
                     selected = selectedTab == i, onClick = { onTab(i) },
-                    icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Public, Icons.Default.Person)[i], null) },
+                    icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Public, Icons.Default.Settings)[i], null) },
                     label = { Text(label) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = MusicNovaColors.Accent, selectedTextColor = MusicNovaColors.Accent, unselectedIconColor = MusicNovaColors.SecondaryText, unselectedTextColor = MusicNovaColors.SecondaryText, indicatorColor = MusicNovaColors.Accent.copy(alpha = .14f))
                 )
@@ -421,9 +421,9 @@ private fun PlatformDirectory(query: String, onQueryChange: (String) -> Unit, on
         }
         Text("MusicNova only opens official provider searches. Streaming, ads, subscriptions, regional access and downloads are controlled by each service. Downloads are available only where the provider explicitly permits them.", color = MusicNovaColors.SecondaryText, fontSize = 10.sp, modifier = Modifier.padding(vertical = 8.dp))
         NavigationBar(containerColor = MusicNovaColors.Surface) {
-            listOf("Home", "Search", "Library", "Platforms", "Profile").forEachIndexed { index, label ->
+            listOf("Home", "Search", "Library", "Platforms", "Settings").forEachIndexed { index, label ->
                 NavigationBarItem(selected = index == 3, onClick = { onNavigate(index) },
-                    icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Public, Icons.Default.Person)[index], null) },
+                    icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Public, Icons.Default.Settings)[index], null) },
                     label = { Text(label) })
             }
         }
