@@ -28,6 +28,8 @@ class CompanionNotificationListenerService:NotificationListenerService(){
  private val callbacks=linkedMapOf<String,MediaController.Callback>()
  private var selectedId:String?=null
  private var activeTrackKey:String?=null
+ private var cachedArtworkKey:String?=null
+ private var cachedArtworkUri:String?=null
  private var lyricLines:List<LyricLine> = emptyList()
  private var lyricsFor:String?=null
  private var lyricJob:Job?=null
@@ -72,7 +74,11 @@ class CompanionNotificationListenerService:NotificationListenerService(){
    c.playbackState?.state==PlaybackState.STATE_PLAYING &&
     !c.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank()
   }
-  if(candidate==null){selectedId?.let(::removeController);selectedId=null;CompanionPlaybackState.clear();return}
+  if(candidate==null){
+   selectedId=null;activeTrackKey=null;lyricsFor=null;lyricLines=emptyList();lyricJob?.cancel()
+   CompanionPlaybackState.clear()
+   return
+  }
   val(id,c)=candidate
   val md=c.metadata?:return
   val ps=c.playbackState?:return
@@ -81,10 +87,11 @@ class CompanionNotificationListenerService:NotificationListenerService(){
   val album=md.getString(MediaMetadata.METADATA_KEY_ALBUM)
   val duration=md.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0L)
   val artUri=md.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)?:md.getString(MediaMetadata.METADATA_KEY_ART_URI)
-  val artBitmap=md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)?:md.getBitmap(MediaMetadata.METADATA_KEY_ART)
-  val art=if(artBitmap!=null)cacheArtwork(artBitmap,id) else artUri
-  val track=CompanionTrack(id,c.packageName,title,artist,album,art,duration,ps.position.coerceAtLeast(0L),ps.state,ps.playbackSpeed,ps.lastPositionUpdateTime.takeIf{it>0L}?:SystemClock.elapsedRealtime())
   val trackKey="$id|$title|$artist|$duration"
+  val artBitmap=if(artUri.isNullOrBlank() && cachedArtworkKey!=trackKey) md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)?:md.getBitmap(MediaMetadata.METADATA_KEY_ART) else null
+  if(artBitmap!=null){cachedArtworkUri=cacheArtwork(artBitmap,id);cachedArtworkKey=trackKey}
+  val art=artUri?:if(cachedArtworkKey==trackKey)cachedArtworkUri else null
+  val track=CompanionTrack(id,c.packageName,title,artist,album,art,duration,ps.position.coerceAtLeast(0L),ps.state,ps.playbackSpeed,ps.lastPositionUpdateTime.takeIf{it>0L}?:SystemClock.elapsedRealtime())
   val changed=selectedId!=id || activeTrackKey!=trackKey
   selectedId=id
   CompanionPlaybackState.publish(track)
@@ -116,7 +123,7 @@ class CompanionNotificationListenerService:NotificationListenerService(){
  override fun onListenerDisconnected(){
   sessionsListener?.let{l->manager?.let{m->runCatching{m.removeOnActiveSessionsChangedListener(l)}}}
   sessionsListener=null;pollJob?.cancel();controllers.keys.toList().forEach(::removeController)
-  controllers.clear();callbacks.clear();selectedId=null;activeTrackKey=null;CompanionPlaybackState.clear()
+  controllers.clear();callbacks.clear();selectedId=null;activeTrackKey=null;cachedArtworkKey=null;cachedArtworkUri=null;CompanionPlaybackState.clear()
   super.onListenerDisconnected()
  }
  override fun onDestroy(){
