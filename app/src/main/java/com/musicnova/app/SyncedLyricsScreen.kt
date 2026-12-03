@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -79,7 +78,7 @@ fun SyncedLyricsScreen(
                     Icon(Icons.Default.TextIncrease, "Increase text size", tint = MusicNovaColors.Text)
                 }
             }
-            Text(title, color = MusicNovaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(title, color = MusicNovaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = SpaceGrotesk, maxLines = 1)
             Text(artist, color = MusicNovaColors.SecondaryText, fontSize = 14.sp, modifier = Modifier.padding(top = 3.dp, bottom = 18.dp))
             if (lines.isEmpty()) {
                 Box(Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
@@ -101,7 +100,7 @@ fun SyncedLyricsScreen(
                             color = if (index == currentIndex) highlightColor else MusicNovaColors.SecondaryText,
                             fontSize = lyricSize.intValue.sp,
                             fontWeight = if (index == currentIndex) FontWeight.Bold else FontWeight.Medium,
-                            fontFamily = FontFamily.SansSerif,
+                            fontFamily = NotoSansDevanagari,
                             textAlign = TextAlign.Center,
                             lineHeight = (lyricSize.intValue + 10).sp
                         )
