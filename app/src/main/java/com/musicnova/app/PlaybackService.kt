@@ -101,9 +101,14 @@ class PlaybackService : MediaSessionService() {
                 instanceFollowRedirects = true
             }
             connection.inputStream.use { input ->
-                val bitmap = BitmapFactory.decodeStream(input) ?: return@withContext IntPalette.Default
-                val palette = AlbumPalette.from(bitmap)
-                IntPalette(palette.dominant.value.toInt(), palette.vibrant.value.toInt(), palette.muted.value.toInt())
+                val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+                val bitmap = BitmapFactory.decodeStream(input, null, options) ?: return@withContext IntPalette.Default
+                try {
+                    val palette = AlbumPalette.from(bitmap)
+                    IntPalette(palette.dominant.value.toInt(), palette.vibrant.value.toInt(), palette.muted.value.toInt())
+                } finally {
+                    bitmap.recycle()
+                }
             }
         } catch (_: Exception) {
             IntPalette.Default
