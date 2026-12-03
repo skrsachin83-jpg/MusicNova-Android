@@ -94,8 +94,8 @@ fun NowPlayingScreen(
         Spacer(Modifier.height(30.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = MusicNovaColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(artist, color = MusicNovaColors.SecondaryText, fontSize = 15.sp, modifier = Modifier.padding(top = 5.dp))
+                Text(title, color = MusicNovaColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = SpaceGrotesk, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(artist, color = MusicNovaColors.SecondaryText, fontSize = 15.sp, fontFamily = Inter, modifier = Modifier.padding(top = 5.dp))
             }
             IconButton(onClick = onLike) {
                 Icon(if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like", tint = if (isLiked) accent else MusicNovaColors.SecondaryText)
