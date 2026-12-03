@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.service.wallpaper.WallpaperService
@@ -102,12 +103,17 @@ class MusicWallpaperService : WallpaperService() {
                 val bitmap = withContext(Dispatchers.IO) {
                     var connection: HttpURLConnection? = null
                     try {
-                        connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                            connectTimeout = 8000
-                            readTimeout = 10000
-                            instanceFollowRedirects = true
+                        val parsed = Uri.parse(url)
+                        if (parsed.scheme == "content" || parsed.scheme == "file") {
+                            contentResolver.openInputStream(parsed)?.use { BitmapFactory.decodeStream(it) }
+                        } else {
+                            connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                                connectTimeout = 8000
+                                readTimeout = 10000
+                                instanceFollowRedirects = true
+                            }
+                            connection.inputStream.use { BitmapFactory.decodeStream(it) }
                         }
-                        connection.inputStream.use { BitmapFactory.decodeStream(it) }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
