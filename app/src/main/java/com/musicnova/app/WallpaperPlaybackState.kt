@@ -28,7 +28,7 @@ object WallpaperPlaybackState {
         artist: String?
     ) {
         mutableState.value = mutableState.value.copy(
-            artworkUrl = artworkUrl ?: mutableState.value.artworkUrl,
+            artworkUrl = artworkUrl,
             dominantColor = dominantColor,
             vibrantColor = vibrantColor,
             mutedColor = mutedColor,
