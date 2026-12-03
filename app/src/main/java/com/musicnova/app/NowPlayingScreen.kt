@@ -56,7 +56,9 @@ fun NowPlayingScreen(
     onNext: () -> Unit,
     onRepeat: () -> Unit,
     onLyrics: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    companionMode: Boolean = false,
+    onLockScreenLyrics: (() -> Unit)? = null
 ) {
     val accent = palette.vibrant
     Column(
@@ -69,7 +71,7 @@ fun NowPlayingScreen(
             IconButton(onClick = onBack, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Default.ArrowBack, "Back", tint = MusicNovaColors.Text)
             }
-            Text("NOW PLAYING", color = MusicNovaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text(if (companionMode) "COMPANION MODE" else "NOW PLAYING", color = MusicNovaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Spacer(Modifier.weight(1f))
         }
         Spacer(Modifier.height(14.dp))
@@ -97,25 +99,26 @@ fun NowPlayingScreen(
                 Text(title, color = MusicNovaColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = SpaceGrotesk, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(artist, color = MusicNovaColors.SecondaryText, fontSize = 15.sp, fontFamily = Inter, modifier = Modifier.padding(top = 5.dp))
             }
-            IconButton(onClick = onLike) {
+            if (!companionMode) IconButton(onClick = onLike) {
                 Icon(if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like", tint = if (isLiked) accent else MusicNovaColors.SecondaryText)
             }
         }
-        Slider(
+        if (companionMode) {
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), color = accent, trackColor = MusicNovaColors.Surface
+            )
+        } else Slider(
             value = if (durationMs > 0) positionMs.toFloat().coerceIn(0f, durationMs.toFloat()) else 0f,
             onValueChange = { onSeek(it.toLong()) },
             valueRange = 0f..durationMs.coerceAtLeast(1).toFloat(),
-            colors = SliderDefaults.colors(
-                thumbColor = accent,
-                activeTrackColor = accent,
-                inactiveTrackColor = MusicNovaColors.Surface
-            )
+            colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = MusicNovaColors.Surface)
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatDuration(positionMs), color = MusicNovaColors.SecondaryText, fontSize = 12.sp)
             Text(formatDuration(durationMs), color = MusicNovaColors.SecondaryText, fontSize = 12.sp)
         }
-        Row(
+        if (!companionMode) Row(
             Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -132,8 +135,13 @@ fun NowPlayingScreen(
             IconButton(onClick = onRepeat) { Icon(Icons.Default.Repeat, "Repeat", tint = if (repeatEnabled) accent else MusicNovaColors.SecondaryText) }
         }
         LyricsPreviewCard(lyrics, positionMs, accent, onLyrics)
+        if (companionMode && onLockScreenLyrics != null) {
+            androidx.compose.material3.TextButton(onClick = onLockScreenLyrics, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text("Open lock-screen lyrics", color = accent)
+            }
+        }
         Spacer(Modifier.height(24.dp))
-        Text("Streaming online • MusicNova", color = MusicNovaColors.SecondaryText, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 24.dp))
+        Text(if (companionMode) "Lyrics and theme only • Audio stays in the other app" else "Streaming online • MusicNova", color = MusicNovaColors.SecondaryText, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 24.dp))
     }
 }
 
