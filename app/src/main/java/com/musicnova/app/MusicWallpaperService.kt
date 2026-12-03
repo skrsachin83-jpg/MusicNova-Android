@@ -37,7 +37,9 @@ class MusicWallpaperService : WallpaperService() {
         private var artworkJob: Job? = null
         private var currentState = WallpaperTrackState()
         private var artwork: Bitmap? = null
+        private var fallbackBlur: Bitmap? = null
         private var artworkUrl: String? = null
+        private var blurEffect: RenderEffect? = null
         private var visible = false
         private var surfaceWidth = 1
         private var surfaceHeight = 1
@@ -107,7 +109,9 @@ class MusicWallpaperService : WallpaperService() {
                     }
                 }
                 artwork?.takeIf { !it.isRecycled }?.recycle()
+                fallbackBlur?.takeIf { !it.isRecycled }?.recycle()
                 artwork = bitmap
+                updateFallbackBlur()
             }
         }
 
@@ -115,7 +119,19 @@ class MusicWallpaperService : WallpaperService() {
             super.onSurfaceChanged(holder, format, width, height)
             surfaceWidth = max(1, width)
             surfaceHeight = max(1, height)
+            updateFallbackBlur()
             if (visible) drawFrame()
+        }
+
+        private fun updateFallbackBlur() {
+            fallbackBlur?.takeIf { !it.isRecycled }?.recycle()
+            fallbackBlur = null
+            val source = artwork ?: return
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                fallbackBlur = Bitmap.createScaledBitmap(
+                    source, max(1, surfaceWidth / 28), max(1, surfaceHeight / 28), true
+                )
+            }
         }
 
         private fun drawFrame() {
@@ -149,16 +165,15 @@ class MusicWallpaperService : WallpaperService() {
             artwork?.let { bitmap ->
                 val destination = RectF(0f, 0f, width, height)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    artworkPaint.setRenderEffect(RenderEffect.createBlurEffect(42f, 42f, Shader.TileMode.CLAMP))
+                    val effect = blurEffect ?: RenderEffect.createBlurEffect(42f, 42f, Shader.TileMode.CLAMP).also { blurEffect = it }
+                    artworkPaint.setRenderEffect(effect)
                     canvas.drawBitmap(bitmap, null, destination, artworkPaint)
                     artworkPaint.setRenderEffect(null)
                 } else {
                     // Low-resolution resampling gives API 26-30 a cheap blur approximation.
-                    val sample = Bitmap.createScaledBitmap(bitmap, max(1, surfaceWidth / 28), max(1, surfaceHeight / 28), true)
                     artworkPaint.alpha = 190
-                    canvas.drawBitmap(sample, null, destination, artworkPaint)
+                    canvas.drawBitmap(fallbackBlur ?: bitmap, null, destination, artworkPaint)
                     artworkPaint.alpha = 255
-                    if (sample !== bitmap && !sample.isRecycled) sample.recycle()
                 }
                 overlayPaint.color = 0x99000000.toInt()
                 canvas.drawRect(0f, 0f, width, height, overlayPaint)
@@ -193,7 +208,9 @@ class MusicWallpaperService : WallpaperService() {
             artworkJob?.cancel()
             scope.cancel()
             artwork?.takeIf { !it.isRecycled }?.recycle()
+            fallbackBlur?.takeIf { !it.isRecycled }?.recycle()
             artwork = null
+            fallbackBlur = null
             super.onDestroy()
         }
     }
