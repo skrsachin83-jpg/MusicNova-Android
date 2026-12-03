@@ -2,12 +2,15 @@ package com.musicnova.app
 
 import android.content.ComponentName
 import android.content.Intent
+import android.provider.Settings
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -82,6 +85,11 @@ private fun MusicNovaApp(player: MediaController?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
+    var localTracks by remember { mutableStateOf<List<LocalTrack>>(emptyList()) }
+    var localPermissionGranted by remember { mutableStateOf(LocalMusicRepository.hasAudioPermission(context)) }
+    var localLoading by remember { mutableStateOf(false) }
+    var localError by remember { mutableStateOf<String?>(null) }
+    var localQuery by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var selectedGenre by remember { mutableStateOf("For You") }
     var loading by remember { mutableStateOf(true) }
@@ -107,6 +115,66 @@ private fun MusicNovaApp(player: MediaController?) {
         vibrant = animateColorAsState(albumPalette.vibrant, animationSpec = tween(700), label = "album-vibrant").value,
         muted = animateColorAsState(albumPalette.muted, animationSpec = tween(700), label = "album-muted").value
     )
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        localPermissionGranted = granted
+        if (!granted) localError = "Audio permission was not granted. You can enable it in app settings."
+    }
+
+    fun refreshLocalLibrary() {
+        if (!localPermissionGranted) return
+        scope.launch {
+            localLoading = true
+            localError = null
+            try {
+                localTracks = LocalMusicRepository.load(context)
+            } catch (exception: Exception) {
+                localError = exception.localizedMessage ?: "Unable to read local music."
+            } finally {
+                localLoading = false
+            }
+        }
+    }
+
+    fun localMediaItems(queue: List<LocalTrack>): List<MediaItem> = queue.map { track ->
+        MediaItem.Builder()
+            .setMediaId("local:${track.id}")
+            .setUri(track.contentUri)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(track.title)
+                    .setArtist(track.artist)
+                    .setAlbumTitle(track.album)
+                    .setArtworkUri(track.artworkUri)
+                    .build()
+            )
+            .build()
+    }
+
+    fun playLocalQueue(queue: List<LocalTrack>, startIndex: Int, shuffle: Boolean = false) {
+        if (queue.isEmpty()) return
+        val items = localMediaItems(queue)
+        player?.shuffleModeEnabled = shuffle
+        player?.setMediaItems(items, startIndex.coerceIn(items.indices), 0L)
+        player?.prepare()
+        player?.play()
+        val selected = queue[startIndex.coerceIn(queue.indices)]
+        title = selected.title
+        artist = selected.artist
+        artworkUrl = selected.artworkUri?.toString()
+        currentMediaId = "local:${selected.id}"
+        duration = selected.durationMs
+        lyrics = null
+        updateLikeState(title, artist)
+        fullPlayer = true
+        lyricsScreen = false
+    }
+
+    LaunchedEffect(selectedTab, localPermissionGranted) {
+        if (selectedTab == 2 && localPermissionGranted && localTracks.isEmpty()) refreshLocalLibrary()
+    }
 
     fun loadMusic(search: String? = null) {
         scope.launch {
@@ -244,6 +312,24 @@ private fun MusicNovaApp(player: MediaController?) {
                     onRepeat = { player?.repeatMode = if (player?.repeatMode == Player.REPEAT_MODE_OFF) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF },
                     onLyrics = { lyricsScreen = true },
                     onBack = { fullPlayer = false }
+                )
+                selectedTab == 2 -> LocalMusicLibraryScreen(
+                    permissionGranted = localPermissionGranted,
+                    tracks = localTracks,
+                    loading = localLoading,
+                    error = localError,
+                    query = localQuery,
+                    onQueryChange = { localQuery = it },
+                    onRequestPermission = {
+                        audioPermissionLauncher.launch(LocalMusicRepository.requiredPermission())
+                    },
+                    onOpenAppSettings = {
+                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                    },
+                    onRefresh = ::refreshLocalLibrary,
+                    onPlayQueue = { queue, index -> playLocalQueue(queue, index) },
+                    onShuffleAll = { queue -> playLocalQueue(queue, 0, shuffle = true) },
+                    onNavigate = { selectedTab = it }
                 )
                 selectedTab == 3 -> PlatformDirectory(
                     query = query, onQueryChange = { query = it }, onNavigate = { selectedTab = it },
