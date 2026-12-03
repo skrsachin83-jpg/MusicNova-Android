@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MusicNova</string>
+    <string name="music_wallpaper_description">Live music wallpaper with blurred album art, album colors and synced lyrics.</string>
+</resources>
