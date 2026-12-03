@@ -221,9 +221,9 @@ private fun MusicNovaApp(player: MediaController?) {
         onSurface = MusicNovaColors.Text
     ), typography = Typography(
         headlineLarge = MaterialTheme.typography.headlineLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold),
-        titleLarge = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold),
+        titleLarge = MaterialTheme.typography.titleLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold),
         bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = Inter),
-        bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.SansSerif)
+        bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = Inter)
     )) {
         Surface(Modifier.fillMaxSize(), color = MusicNovaColors.Background) {
             when {
