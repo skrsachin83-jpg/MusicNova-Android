@@ -1,6 +1,7 @@
 package com.musicnova.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -125,7 +126,7 @@ fun LyricsPreviewCard(
         (currentIndex until (currentIndex + 3).coerceAtMost(lines.size)).map { lines[it].text }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(MusicNovaColors.Surface).padding(16.dp)
+            .background(MusicNovaColors.Surface).clickable(onClick = onClick).padding(16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("LYRICS PREVIEW", color = MusicNovaColors.SecondaryText, fontSize = 10.sp, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
@@ -142,6 +143,5 @@ fun LyricsPreviewCard(
             )
         }
         Spacer(Modifier.height(4.dp))
-        androidx.compose.foundation.clickable(onClick = onClick)
     }
 }
