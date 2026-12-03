@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +66,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MusicNovaApp(player: MediaController?) {
+    val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
     var fullPlayer by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("Choose music") }
@@ -78,7 +80,7 @@ private fun MusicNovaApp(player: MediaController?) {
         if (uris.isNotEmpty()) {
             val items = uris.mapIndexed { index, uri ->
                 runCatching {
-                    contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 val displayName = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')
                     ?.replace('_', ' ')?.ifBlank { null } ?: "Local track ${index + 1}"
