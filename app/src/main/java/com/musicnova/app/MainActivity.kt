@@ -327,12 +327,12 @@ private fun MusicNovaApp(player: MediaController?) {
     )) {
         Surface(Modifier.fillMaxSize(), color = MusicNovaColors.Background) {
             when {
-                companionTrack != null && lyricsScreen -> SyncedLyricsScreen(
+                companionTrack != null && fullPlayer && lyricsScreen -> SyncedLyricsScreen(
                     title = companionTrack!!.title, artist = companionTrack!!.artist,
                     lyrics = companionLyrics, positionMs = companionPosition,
                     highlightColor = animatedPalette.vibrant, onBack = { lyricsScreen = false }
                 )
-                companionTrack != null -> NowPlayingScreen(
+                companionTrack != null && fullPlayer -> NowPlayingScreen(
                     title = companionTrack!!.title, artist = companionTrack!!.artist,
                     artworkUrl = companionTrack!!.artworkUri, palette = animatedPalette,
                     positionMs = companionPosition, durationMs = companionTrack!!.durationMs,
@@ -410,7 +410,9 @@ private fun MusicNovaApp(player: MediaController?) {
                     onExplore = { query = ""; selectedGenre = "For You"; loadMusic() },
                     onPlay = ::playTrack, onTab = { selectedTab = it },
                     onOpenPlayer = { fullPlayer = true },
-                    onTogglePlay = { if (playing) player?.pause() else player?.play() }
+                    onTogglePlay = { if (playing) player?.pause() else player?.play() },
+                    companionTrack = companionTrack,
+                    onOpenCompanion = { fullPlayer = true }
                 )
             }
         }
