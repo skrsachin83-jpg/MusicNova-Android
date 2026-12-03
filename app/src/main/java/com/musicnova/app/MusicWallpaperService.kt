@@ -7,6 +7,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.RenderEffect
+import android.graphics.RenderNode
 import android.graphics.Shader
 import android.os.Build
 import android.net.Uri
@@ -41,6 +42,7 @@ class MusicWallpaperService : WallpaperService() {
         private var fallbackBlur: Bitmap? = null
         private var artworkUrl: String? = null
         private var blurEffect: RenderEffect? = null
+        private var artworkRenderNode: RenderNode? = null
         private var visible = false
         private var surfaceWidth = 1
         private var surfaceHeight = 1
@@ -180,9 +182,13 @@ class MusicWallpaperService : WallpaperService() {
                 val destination = RectF(0f, 0f, width, height)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     val effect = blurEffect ?: RenderEffect.createBlurEffect(42f, 42f, Shader.TileMode.CLAMP).also { blurEffect = it }
-                    artworkPaint.setRenderEffect(effect)
-                    canvas.drawBitmap(bitmap, null, destination, artworkPaint)
-                    artworkPaint.setRenderEffect(null)
+                    val node = artworkRenderNode ?: RenderNode("musicnova-wallpaper-art").also { artworkRenderNode = it }
+                    node.setPosition(0, 0, canvas.width, canvas.height)
+                    val recordingCanvas = node.beginRecording(canvas.width, canvas.height)
+                    recordingCanvas.drawBitmap(bitmap, null, destination, artworkPaint)
+                    node.endRecording()
+                    node.setRenderEffect(effect)
+                    canvas.drawRenderNode(node)
                 } else {
                     // Low-resolution resampling gives API 26-30 a cheap blur approximation.
                     artworkPaint.alpha = 190
