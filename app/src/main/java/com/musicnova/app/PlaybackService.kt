@@ -1,6 +1,7 @@
 package com.musicnova.app
 
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -96,20 +97,26 @@ class PlaybackService : MediaSessionService() {
         if (uri.isNullOrBlank()) return@withContext IntPalette.Default
         var connection: HttpURLConnection? = null
         try {
-            connection = (URL(uri).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 10000
-                instanceFollowRedirects = true
-            }
-            connection.inputStream.use { input ->
-                val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-                val bitmap = BitmapFactory.decodeStream(input, null, options) ?: return@withContext IntPalette.Default
-                try {
-                    val palette = AlbumPalette.from(bitmap)
-                    IntPalette(palette.dominant.value.toInt(), palette.vibrant.value.toInt(), palette.muted.value.toInt())
-                } finally {
-                    bitmap.recycle()
+            val parsed = Uri.parse(uri)
+            val bitmap = if (parsed.scheme == "content" || parsed.scheme == "file") {
+                applicationContext.contentResolver.openInputStream(parsed)?.use { input ->
+                    BitmapFactory.decodeStream(input, null, BitmapFactory.Options().apply { inSampleSize = 4 })
                 }
+            } else {
+                connection = (URL(uri).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 10000
+                    instanceFollowRedirects = true
+                }
+                connection.inputStream.use { input ->
+                    BitmapFactory.decodeStream(input, null, BitmapFactory.Options().apply { inSampleSize = 4 })
+                }
+            } ?: return@withContext IntPalette.Default
+            try {
+                val palette = AlbumPalette.from(bitmap)
+                IntPalette(palette.dominant.value.toInt(), palette.vibrant.value.toInt(), palette.muted.value.toInt())
+            } finally {
+                bitmap.recycle()
             }
         } catch (_: Exception) {
             IntPalette.Default
