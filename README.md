@@ -25,3 +25,11 @@ Online music discovery and streaming app for Android. Package: `com.musicnova.ap
 - Plain lyrics, when supplied without synced timestamps, are displayed as a readable fallback and cannot be time-accurate.
 - The Palette API uses artwork colors when the artwork can be loaded; fallback colors are used otherwise.
 - Device playback and network behavior must be verified on a physical Android device before release.
+
+
+## Multi-platform music discovery
+- The Platforms tab includes official search destinations for YouTube, YouTube Music, SoundCloud, Audiomack and Spotify, plus other catalog destinations.
+- The current integration opens the provider's official app/site search with the user's encoded query. It does not claim to merge private provider catalogs into one in-app feed.
+- MusicNova does not scrape provider websites, extract stream URLs, bypass DRM, or download/re-host copyrighted tracks. Playback, ads, subscriptions, offline access and regional restrictions remain controlled by each provider.
+- Audius remains the current in-app independent-music source. Other providers require their approved developer APIs, app registration/credentials and any required commercial permissions before their catalog metadata can be aggregated in-app. API access is not assumed.
+- Offline downloads must be implemented only for tracks whose provider/API explicitly grants downloadable media and whose license permits it.
