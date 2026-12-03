@@ -70,6 +70,11 @@ class MusicWallpaperService : WallpaperService() {
                 handler.removeCallbacks(frame)
                 stateJob?.cancel()
                 stateJob = null
+                if (artwork == null) {
+                    artworkJob?.cancel()
+                    artworkJob = null
+                    artworkUrl = null
+                }
             }
         }
 
