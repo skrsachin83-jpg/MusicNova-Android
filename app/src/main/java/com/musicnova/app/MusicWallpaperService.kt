@@ -87,7 +87,10 @@ class MusicWallpaperService : WallpaperService() {
             artworkJob?.cancel()
             artworkUrl = url
             if (url.isNullOrBlank()) {
+                artwork?.takeIf { !it.isRecycled }?.recycle()
+                fallbackBlur?.takeIf { it !== artwork && !it.isRecycled }?.recycle()
                 artwork = null
+                fallbackBlur = null
                 return
             }
             artworkJob = scope.launch {
@@ -109,7 +112,7 @@ class MusicWallpaperService : WallpaperService() {
                     }
                 }
                 artwork?.takeIf { !it.isRecycled }?.recycle()
-                fallbackBlur?.takeIf { !it.isRecycled }?.recycle()
+                fallbackBlur?.takeIf { it !== artwork && !it.isRecycled }?.recycle()
                 artwork = bitmap
                 updateFallbackBlur()
             }
