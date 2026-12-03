@@ -309,7 +309,13 @@ private fun MusicNovaApp(player: MediaController?) {
                     onPrevious = { player?.seekToPreviousMediaItem() },
                     onPlayPause = { if (playing) player?.pause() else player?.play() },
                     onNext = { player?.seekToNextMediaItem() },
-                    onRepeat = { player?.repeatMode = if (player?.repeatMode == Player.REPEAT_MODE_OFF) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF },
+                    onRepeat = {
+                        player?.repeatMode = when (player?.repeatMode) {
+                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                            else -> Player.REPEAT_MODE_OFF
+                        }
+                    },
                     onLyrics = { lyricsScreen = true },
                     onBack = { fullPlayer = false }
                 )
