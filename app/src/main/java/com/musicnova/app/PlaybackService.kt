@@ -1,19 +1,130 @@
 package com.musicnova.app
+
+import android.graphics.BitmapFactory
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
+    private lateinit var player: ExoPlayer
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var lyricLines: List<LyricLine> = emptyList()
+    private var lyricsTrackId: String? = null
+    private var activeTrackId: String? = null
+    private var trackLoadJob: Job? = null
+
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayer.Builder(this).build()
+        player = ExoPlayer.Builder(this).build()
         mediaSession = MediaSession.Builder(this, player).build()
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishCurrentTrack()
+            override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) = publishCurrentTrack()
+        })
+        serviceScope.launch {
+            while (isActive) {
+                publishCurrentTrack()
+                val currentId = player.currentMediaItem?.mediaId
+                if (currentId != null && currentId == lyricsTrackId && lyricLines.isNotEmpty()) {
+                    val index = lyricLines.indexOfLast { it.timeMs <= player.currentPosition.coerceAtLeast(0L) }
+                    WallpaperPlaybackState.publishLyric(lyricLines.getOrNull(index)?.text)
+                }
+                delay(250L)
+            }
+        }
     }
+
+    private fun publishCurrentTrack() {
+        val item = player.currentMediaItem ?: return // Keep the last artwork/theme while idle.
+        val metadata = player.mediaMetadata
+        val id = item.mediaId.ifBlank { metadata.title?.toString().orEmpty() }
+        val title = metadata.title?.toString().orEmpty()
+        val artist = metadata.artist?.toString().orEmpty()
+        val artwork = metadata.artworkUri?.toString()
+        if (id != activeTrackId) {
+            activeTrackId = id
+            lyricsTrackId = null
+            lyricLines = emptyList()
+            trackLoadJob?.cancel()
+            trackLoadJob = serviceScope.launch {
+                repeat(20) {
+                    if (player.currentMediaItem?.mediaId != id) return@launch
+                    val duration = player.duration
+                    if (duration > 0L && title.isNotBlank()) {
+                        lyricLines = runCatching {
+                            LyricsRepository.load(applicationContext, title, artist, duration)
+                        }.getOrNull()?.lines.orEmpty()
+                        lyricsTrackId = id
+                        return@launch
+                    }
+                    delay(300L)
+                }
+                lyricsTrackId = id
+            }
+            serviceScope.launch {
+                val palette = loadArtworkPalette(artwork)
+                if (player.currentMediaItem?.mediaId == id) {
+                    WallpaperPlaybackState.publishTrack(
+                        artworkUrl = artwork,
+                        dominantColor = palette.dominant,
+                        vibrantColor = palette.vibrant,
+                        mutedColor = palette.muted,
+                        title = title,
+                        artist = artist
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun loadArtworkPalette(uri: String?): IntPalette = withContext(Dispatchers.IO) {
+        if (uri.isNullOrBlank()) return@withContext IntPalette.Default
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL(uri).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8000
+                readTimeout = 10000
+                instanceFollowRedirects = true
+            }
+            connection.inputStream.use { input ->
+                val bitmap = BitmapFactory.decodeStream(input) ?: return@withContext IntPalette.Default
+                val palette = AlbumPalette.from(bitmap)
+                IntPalette(palette.dominant.value.toInt(), palette.vibrant.value.toInt(), palette.muted.value.toInt())
+            }
+        } catch (_: Exception) {
+            IntPalette.Default
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+
     override fun onDestroy() {
+        trackLoadJob?.cancel()
+        serviceScope.cancel()
         mediaSession?.run { player.release(); release() }
         mediaSession = null
         super.onDestroy()
+    }
+}
+
+private data class IntPalette(val dominant: Int, val vibrant: Int, val muted: Int) {
+    companion object {
+        val Default = IntPalette(0xFF171522.toInt(), 0xFF8065B5.toInt(), 0xFF393044.toInt())
     }
 }
