@@ -39,8 +39,8 @@ fun SyncedLyricsScreen(
     onBack: () -> Unit
 ) {
     val lines = lyrics?.lines.orEmpty()
-    val currentIndex = remember(lines, positionMs) {
-        if (lines.isEmpty()) -1 else {
+    val currentIndex = remember(lines, positionMs, lyrics?.isSynced) {
+        if (lines.isEmpty() || lyrics?.isSynced != true) -1 else {
             var low = 0
             var high = lines.lastIndex
             var result = -1
@@ -81,6 +81,9 @@ fun SyncedLyricsScreen(
             }
             Text(title, color = MusicNovaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = SpaceGrotesk, maxLines = 1)
             Text(artist, color = MusicNovaColors.SecondaryText, fontSize = 14.sp, modifier = Modifier.padding(top = 3.dp, bottom = 18.dp))
+            if (lines.isNotEmpty() && lyrics?.isSynced == false) {
+                Text("Unsynced lyrics", color = MusicNovaColors.SecondaryText, fontSize = 11.sp, modifier = Modifier.padding(bottom = 10.dp))
+            }
             if (lines.isEmpty()) {
                 Box(Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
                     Text("Lyrics not available", color = MusicNovaColors.SecondaryText, fontSize = 18.sp)
@@ -122,8 +125,10 @@ fun LyricsPreviewCard(
 ) {
     val lines = lyrics?.lines.orEmpty()
     val currentIndex = lines.indexOfLast { it.timeMs <= positionMs }.coerceAtLeast(0)
-    val preview = if (lines.isEmpty()) listOf("Lyrics not available") else
-        (currentIndex until (currentIndex + 3).coerceAtMost(lines.size)).map { lines[it].text }
+    val preview = if (lines.isEmpty()) listOf("Lyrics not available") else {
+        val start = if (lyrics?.isSynced == true) currentIndex else 0
+        (start until (start + 3).coerceAtMost(lines.size)).map { lines[it].text }
+    }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
             .background(MusicNovaColors.Surface).clickable(onClick = onClick).padding(16.dp)
@@ -136,7 +141,7 @@ fun LyricsPreviewCard(
         preview.forEachIndexed { index, line ->
             Text(
                 line,
-                color = if (index == 0 && lines.isNotEmpty()) accent else MusicNovaColors.Text.copy(alpha = .78f),
+                color = if (index == 0 && lines.isNotEmpty() && lyrics?.isSynced == true) accent else MusicNovaColors.Text.copy(alpha = .78f),
                 fontSize = 14.sp,
                 maxLines = 1,
                 modifier = Modifier.padding(vertical = 3.dp)
