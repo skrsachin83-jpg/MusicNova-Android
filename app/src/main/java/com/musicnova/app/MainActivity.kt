@@ -425,7 +425,8 @@ private fun HomeScreen(
     player: MediaController?, title: String, artist: String, artworkUrl: String?, playing: Boolean,
     selectedTab: Int, onQueryChange: (String) -> Unit, onSearch: () -> Unit,
     onGenre: (String, String) -> Unit, onExplore: () -> Unit, onPlay: (Int) -> Unit,
-    onTab: (Int) -> Unit, onOpenPlayer: () -> Unit, onTogglePlay: () -> Unit
+    onTab: (Int) -> Unit, onOpenPlayer: () -> Unit, onTogglePlay: () -> Unit,
+    companionTrack: CompanionTrack? = null, onOpenCompanion: () -> Unit = {}
 ) {
     val categories = listOf(
         "For You" to "", "Hindi" to "Hindi", "Bollywood" to "Bollywood", "Punjabi" to "Punjabi",
@@ -445,6 +446,22 @@ private fun HomeScreen(
             Text("Nova", color = MusicNovaColors.Accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Icon(Icons.Default.Wifi, "Online", tint = MusicNovaColors.Accent)
+        }
+        if (companionTrack != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(16.dp)).background(MusicNovaColors.Surface)
+                    .clickable(onClick = onOpenCompanion).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Artwork(companionTrack.artworkUri, Modifier.size(46.dp))
+                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                    Text("PLAYING IN ANOTHER APP", color = MusicNovaColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(companionTrack.title, color = MusicNovaColors.Text, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(companionTrack.artist, color = MusicNovaColors.SecondaryText, fontSize = 11.sp, maxLines = 1)
+                }
+                Icon(Icons.Default.ChevronRight, null, tint = MusicNovaColors.Accent)
+            }
         }
         Column(Modifier.padding(horizontal = 18.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF30251A), Color(0xFF9A733B), Color(0xFF4A3828)))).padding(18.dp)) {
