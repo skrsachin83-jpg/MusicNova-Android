@@ -213,6 +213,7 @@ private fun MusicNovaApp(player: MediaController?) {
                 PlatformDirectory(
                     query = query,
                     onQueryChange = { query = it },
+                    onNavigate = { selectedTab = it },
                     onOpenPlatform = { url ->
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                     }
@@ -359,6 +360,7 @@ private fun MusicNovaApp(player: MediaController?) {
 private fun PlatformDirectory(
     query: String,
     onQueryChange: (String) -> Unit,
+    onNavigate: (Int) -> Unit,
     onOpenPlatform: (String) -> Unit
 ) {
     val platforms = listOf(
@@ -411,6 +413,16 @@ private fun PlatformDirectory(
             }
         }
         Text("Availability, subscriptions, ads and playback are controlled by each provider. MusicNova does not bypass their restrictions.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 12.dp))
+        NavigationBar(containerColor = Color.White) {
+            listOf("Home", "Search", "Library", "Platforms", "Profile").forEachIndexed { index, label ->
+                NavigationBarItem(
+                    selected = index == 3,
+                    onClick = { onNavigate(index) },
+                    icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Public, Icons.Default.Person)[index], null) },
+                    label = { Text(label) }
+                )
+            }
+        }
     }
 }
 
