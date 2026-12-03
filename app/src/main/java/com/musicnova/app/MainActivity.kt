@@ -370,7 +370,9 @@ private fun PlatformDirectory(
         Triple("SoundCloud", "Independent artists, remixes and DJ sets", "https://soundcloud.com/search?q="),
         Triple("Audiomack", "Hip-hop, rap and independent music", "https://audiomack.com/search/"),
         Triple("Deezer", "International music streaming", "https://www.deezer.com/search/"),
-        Triple("Bandcamp", "Independent artists and releases", "https://bandcamp.com/search?q=")
+        Triple("Bandcamp", "Independent artists and releases", "https://bandcamp.com/search?q="),
+        Triple("Audius", "Free independent music • Also playable inside MusicNova", "https://audius.co/search/"),
+        Triple("Jamendo", "Independent music with track-specific licensing", "https://www.jamendo.com/search")
     )
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Text("Music platforms", fontSize = 27.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 24.dp))
