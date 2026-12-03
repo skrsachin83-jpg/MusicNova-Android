@@ -11,6 +11,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -463,11 +465,20 @@ private fun HomeScreen(
                 Icon(Icons.Default.ChevronRight, null, tint = MusicNovaColors.Accent)
             }
         }
-        Column(Modifier.padding(horizontal = 18.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF30251A), Color(0xFF9A733B), Color(0xFF4A3828)))).padding(18.dp)) {
-            Text("MUSIC, STREAMED BEAUTIFULLY", color = Color.White.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 1.5.sp)
-            Text("Your world.\nYour soundtrack.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Discover music and play instantly online.", color = Color.White.copy(alpha = .85f), fontSize = 12.sp)
+        Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF101A2B), Color(0xFF252044), Color(0xFF11131D))))
+            .padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(R.mipmap.ic_launcher),
+                contentDescription = "MusicNova logo",
+                modifier = Modifier.size(104.dp),
+                contentScale = ContentScale.Fit
+            )
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("MUSICNOVA", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("PLAY • DISCOVER • ENJOY", color = Color(0xFFB9A6FF), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                Text("Your world. Your soundtrack.", color = Color.White.copy(alpha = .82f), fontSize = 12.sp)
+            }
         }
         OutlinedTextField(
             value = query, onValueChange = onQueryChange,
