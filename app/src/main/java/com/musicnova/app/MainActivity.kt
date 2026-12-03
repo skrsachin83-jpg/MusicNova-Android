@@ -177,7 +177,7 @@ private fun MusicNovaApp(player: MediaController?) {
                 val metadataTitle = p.mediaMetadata.title?.toString().orEmpty()
                 val metadataArtist = p.mediaMetadata.artist?.toString().orEmpty()
                 val metadataId = p.currentMediaItem?.mediaId
-                if (metadataTitle.isNotBlank() && metadataTitle != title) {
+                if (metadataTitle.isNotBlank() && (metadataTitle != title || metadataId != currentMediaId)) {
                     title = metadataTitle
                     if (metadataArtist.isNotBlank()) artist = metadataArtist
                     artworkUrl = p.mediaMetadata.artworkUri?.toString()
