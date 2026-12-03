@@ -372,28 +372,32 @@ private fun HomeScreen(
 
 @Composable
 private fun PlatformDirectory(query: String, onQueryChange: (String) -> Unit, onNavigate: (Int) -> Unit, onOpenPlatform: (String) -> Unit) {
+    // These are official provider search destinations. MusicNova does not extract or re-host
+    // copyrighted streams; playback and downloads remain inside each provider's app/site.
     val platforms = listOf(
-        Triple("Spotify", "Official app / website", "https://open.spotify.com/search/"),
-        Triple("YouTube Music", "Official music catalog", "https://music.youtube.com/search?q="),
-        Triple("JioSaavn", "Indian and international music", "https://www.jiosaavn.com/search/"),
-        Triple("Amazon Music", "Amazon music service", "https://music.amazon.in/search/"),
-        Triple("Apple Music", "Apple music catalog", "https://music.apple.com/in/search?term="),
-        Triple("SoundCloud", "Independent artists and mixes", "https://soundcloud.com/search?q="),
-        Triple("Audiomack", "Rap, hip-hop and independent music", "https://audiomack.com/search/"),
-        Triple("Deezer", "International music", "https://www.deezer.com/search/"),
-        Triple("Bandcamp", "Independent artists", "https://bandcamp.com/search?q="),
-        Triple("Audius", "In-app free independent music", "https://audius.co/search/"),
-        Triple("Jamendo", "Independent licensed music", "https://www.jamendo.com/search")
+        Triple("YouTube", "Official video and music search", "https://www.youtube.com/results?search_query="),
+        Triple("YouTube Music", "Official music catalog and lyrics features", "https://music.youtube.com/search?q="),
+        Triple("SoundCloud", "Independent artists, remixes and underground rap", "https://soundcloud.com/search?q="),
+        Triple("Audiomack", "Hip-hop, mixtapes and eligible free offline tracks", "https://audiomack.com/search/"),
+        Triple("Spotify", "Popular releases, playlists and independent artists", "https://open.spotify.com/search/"),
+        Triple("JioSaavn", "Indian and regional-language music", "https://www.jiosaavn.com/search/"),
+        Triple("Amazon Music", "Official music catalog", "https://music.amazon.in/search/"),
+        Triple("Apple Music", "Official music catalog", "https://music.apple.com/in/search?term="),
+        Triple("Deezer", "International music catalog", "https://www.deezer.com/search/"),
+        Triple("Bandcamp", "Independent artists and direct releases", "https://bandcamp.com/search?q="),
+        Triple("Audius", "Independent music playable inside MusicNova", "https://audius.co/search/"),
+        Triple("Jamendo", "Independent music with licensing options", "https://www.jamendo.com/search")
     )
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Text("Music platforms", color = MusicNovaColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp))
-        Text("Search and open the provider's official app or website.", color = MusicNovaColors.SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
+        Text("One search. Explore official catalogs across music services.", color = MusicNovaColors.SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
         OutlinedTextField(value = query, onValueChange = onQueryChange, modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Song, artist, album…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
-        LazyColumn(Modifier.weight(1f).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            placeholder = { Text("Song, artist, album, Bhojpuri rap…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
+        Text("Choose a platform", color = MusicNovaColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+        LazyColumn(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(platforms) { _, p ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MusicNovaColors.Surface)
-                    .clickable { onOpenPlatform(p.third + Uri.encode(query.ifBlank { "popular music" })) }.padding(14.dp),
+                    .clickable { onOpenPlatform(p.third + Uri.encode(query.ifBlank { "new music" })) }.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.MusicNote, null, tint = MusicNovaColors.Accent, modifier = Modifier.size(30.dp))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -404,7 +408,7 @@ private fun PlatformDirectory(query: String, onQueryChange: (String) -> Unit, on
                 }
             }
         }
-        Text("Provider playback, subscriptions and ads follow each service's own rules.", color = MusicNovaColors.SecondaryText, fontSize = 10.sp, modifier = Modifier.padding(vertical = 8.dp))
+        Text("MusicNova only opens official provider searches. Streaming, ads, subscriptions, regional access and downloads are controlled by each service. Downloads are available only where the provider explicitly permits them.", color = MusicNovaColors.SecondaryText, fontSize = 10.sp, modifier = Modifier.padding(vertical = 8.dp))
         NavigationBar(containerColor = MusicNovaColors.Surface) {
             listOf("Home", "Search", "Library", "Platforms", "Profile").forEachIndexed { index, label ->
                 NavigationBarItem(selected = index == 3, onClick = { onNavigate(index) },
