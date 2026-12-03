@@ -33,3 +33,5 @@ Online music discovery and streaming app for Android. Package: `com.musicnova.ap
 - MusicNova does not scrape provider websites, extract stream URLs, bypass DRM, or download/re-host copyrighted tracks. Playback, ads, subscriptions, offline access and regional restrictions remain controlled by each provider.
 - Audius remains the current in-app independent-music source. Other providers require their approved developer APIs, app registration/credentials and any required commercial permissions before their catalog metadata can be aggregated in-app. API access is not assumed.
 - Offline downloads must be implemented only for tracks whose provider/API explicitly grants downloadable media and whose license permits it.
+
+- Home catalog headings explicitly identify the in-app trending/search results as Audius, so users can distinguish playable in-app tracks from external provider searches.
