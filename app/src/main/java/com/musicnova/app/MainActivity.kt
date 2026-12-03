@@ -322,7 +322,7 @@ private fun HomeScreen(
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (query.isBlank()) "Trending now" else "$selectedGenre music", Modifier.weight(1f), color = MusicNovaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(if (query.isBlank()) "Trending on Audius" else "$selectedGenre on Audius", Modifier.weight(1f), color = MusicNovaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             TextButton(onClick = onExplore) { Text("Explore", color = MusicNovaColors.Accent) }
         }
         when {
