@@ -27,6 +27,7 @@ class CompanionNotificationListenerService:NotificationListenerService(){
  private val controllers=linkedMapOf<String,MediaController>()
  private val callbacks=linkedMapOf<String,MediaController.Callback>()
  private var selectedId:String?=null
+ private var activeTrackKey:String?=null
  private var lyricLines:List<LyricLine> = emptyList()
  private var lyricsFor:String?=null
  private var lyricJob:Job?=null
@@ -64,7 +65,7 @@ class CompanionNotificationListenerService:NotificationListenerService(){
  private fun removeController(id:String){
   val c=controllers.remove(id);val cb=callbacks.remove(id)
   if(c!=null&&cb!=null)runCatching{c.unregisterCallback(cb)}
-  if(selectedId==id){selectedId=null;lyricJob?.cancel();lyricsFor=null;lyricLines=emptyList();CompanionPlaybackState.clear(id)}
+  if(selectedId==id){selectedId=null;activeTrackKey=null;lyricJob?.cancel();lyricsFor=null;lyricLines=emptyList();CompanionPlaybackState.clear(id)}
  }
  private fun publishCurrent(){
   val candidate=controllers.entries.firstOrNull{(_,c)->
@@ -83,14 +84,16 @@ class CompanionNotificationListenerService:NotificationListenerService(){
   val artBitmap=md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)?:md.getBitmap(MediaMetadata.METADATA_KEY_ART)
   val art=if(artBitmap!=null)cacheArtwork(artBitmap,id) else artUri
   val track=CompanionTrack(id,c.packageName,title,artist,album,art,duration,ps.position.coerceAtLeast(0L),ps.state,ps.playbackSpeed,ps.lastPositionUpdateTime.takeIf{it>0L}?:SystemClock.elapsedRealtime())
-  val changed=selectedId!=id
+  val trackKey="$id|$title|$artist|$duration"
+  val changed=selectedId!=id || activeTrackKey!=trackKey
   selectedId=id
   CompanionPlaybackState.publish(track)
-  if(changed||lyricsFor!=id){
-   lyricsFor=id;lyricLines=emptyList();lyricJob?.cancel()
+  if(changed || lyricsFor!=trackKey){
+   activeTrackKey=trackKey
+   lyricsFor=trackKey;lyricLines=emptyList();lyricJob?.cancel()
    lyricJob=scope.launch{
     val result=runCatching{LyricsRepository.load(applicationContext,title,artist,duration)}.getOrNull()
-    if(selectedId==id)lyricLines=result?.lines.orEmpty()
+    if(selectedId==id && activeTrackKey==trackKey)lyricLines=result?.lines.orEmpty()
    }
    scope.launch{publishTheme(track)}
   }
@@ -113,7 +116,7 @@ class CompanionNotificationListenerService:NotificationListenerService(){
  override fun onListenerDisconnected(){
   sessionsListener?.let{l->manager?.let{m->runCatching{m.removeOnActiveSessionsChangedListener(l)}}}
   sessionsListener=null;pollJob?.cancel();controllers.keys.toList().forEach(::removeController)
-  controllers.clear();callbacks.clear();selectedId=null;CompanionPlaybackState.clear()
+  controllers.clear();callbacks.clear();selectedId=null;activeTrackKey=null;CompanionPlaybackState.clear()
   super.onListenerDisconnected()
  }
  override fun onDestroy(){
