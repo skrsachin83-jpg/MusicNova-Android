@@ -247,13 +247,21 @@ private fun MusicNovaApp(player: MediaController?) {
     }
     LaunchedEffect(companionTrack?.sessionId, companionTrack?.title, companionTrack?.artist, companionTrack?.durationMs) {
         val t = companionTrack
-        companionLyrics = if (t == null) null else runCatching {
-            LyricsRepository.load(context, t.title, t.artist, t.durationMs)
-        }.getOrElse { LyricsResult(emptyList()) }
+        if (t == null) {
+            companionLyrics = null
+        } else {
+            title = t.title
+            artist = t.artist
+            artworkUrl = t.artworkUri
+            companionLyrics = runCatching {
+                LyricsRepository.load(context, t.title, t.artist, t.durationMs)
+            }.getOrElse { LyricsResult(emptyList()) }
+        }
     }
-    LaunchedEffect(companionTrack) {
-        while (companionTrack != null) {
-            companionPosition = CompanionPlaybackState.estimatedPositionMs(companionTrack!!)
+    LaunchedEffect(companionTrack?.sessionId) {
+        while (true) {
+            val active = CompanionPlaybackState.track.value ?: break
+            companionPosition = CompanionPlaybackState.estimatedPositionMs(active)
             delay(100L)
         }
     }
