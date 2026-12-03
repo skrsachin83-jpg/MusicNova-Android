@@ -8,6 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -83,6 +85,7 @@ private fun Artwork(url: String?, modifier: Modifier = Modifier, iconSize: andro
 private fun MusicNovaApp(player: MediaController?) {
     var tracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
     var query by remember { mutableStateOf("") }
+    var selectedGenre by remember { mutableStateOf("For You") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -230,9 +233,49 @@ private fun MusicNovaApp(player: MediaController?) {
                         },
                         singleLine = true, shape = RoundedCornerShape(18.dp)
                     )
+                    val musicCategories = listOf(
+                        "For You" to "",
+                        "Hindi" to "Hindi",
+                        "Bollywood" to "Bollywood",
+                        "Punjabi" to "Punjabi",
+                        "Haryanvi" to "Haryanvi",
+                        "Bhojpuri" to "Bhojpuri",
+                        "Marathi" to "Marathi",
+                        "Bengali" to "Bengali",
+                        "Tamil" to "Tamil",
+                        "Telugu" to "Telugu",
+                        "Kannada" to "Kannada",
+                        "Malayalam" to "Malayalam",
+                        "Rap" to "Rap hip hop",
+                        "English" to "English pop",
+                        "Pop" to "Pop",
+                        "Rock" to "Rock",
+                        "EDM" to "EDM electronic",
+                        "Devotional" to "Devotional"
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        musicCategories.forEach { (label, searchTerm) ->
+                            FilterChip(
+                                selected = selectedGenre == label,
+                                onClick = {
+                                    selectedGenre = label
+                                    query = searchTerm
+                                    loadMusic(searchTerm.ifBlank { null })
+                                },
+                                label = { Text(label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Gold.copy(alpha = .18f),
+                                    selectedLabelColor = Ink
+                                )
+                            )
+                        }
+                    }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (query.isBlank()) "Trending now" else "Search results", Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { query = ""; loadMusic() }) { Text("Explore", color = Gold) }
+                        Text(if (query.isBlank()) "Trending now" else "$selectedGenre music", Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { query = ""; selectedGenre = "For You"; loadMusic() }) { Text("Explore", color = Gold) }
                     }
                     when {
                         loading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Gold) }
