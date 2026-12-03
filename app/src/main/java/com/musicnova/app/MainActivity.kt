@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -221,9 +220,9 @@ private fun MusicNovaApp(player: MediaController?) {
         onBackground = MusicNovaColors.Text,
         onSurface = MusicNovaColors.Text
     ), typography = Typography(
-        headlineLarge = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold),
+        headlineLarge = MaterialTheme.typography.headlineLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold),
         titleLarge = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold),
-        bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.SansSerif),
+        bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = Inter),
         bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.SansSerif)
     )) {
         Surface(Modifier.fillMaxSize(), color = MusicNovaColors.Background) {
