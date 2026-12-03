@@ -64,7 +64,9 @@ fun LocalMusicLibraryScreen(
         }
 
         if (!permissionGranted) {
-            PermissionRationale(onRequestPermission, onOpenAppSettings)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                PermissionRationale(onRequestPermission, onOpenAppSettings)
+            }
         } else {
             OutlinedTextField(
                 value = query,
@@ -188,7 +190,7 @@ fun LocalMusicLibraryScreen(
 @Composable
 private fun PermissionRationale(onRequest: () -> Unit, onOpenSettings: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().weight(1f).padding(24.dp),
+        Modifier.fillMaxWidth().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
