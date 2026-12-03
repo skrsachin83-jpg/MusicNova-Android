@@ -154,12 +154,13 @@ private fun MusicNovaApp(player: MediaController?) {
     }
 
     fun playLocalQueue(queue: List<LocalTrack>, startIndex: Int, shuffle: Boolean = false) {
+        val activePlayer = player ?: return
         if (queue.isEmpty()) return
         val items = localMediaItems(queue)
-        player?.shuffleModeEnabled = shuffle
-        player?.setMediaItems(items, startIndex.coerceIn(items.indices), 0L)
-        player?.prepare()
-        player?.play()
+        activePlayer.shuffleModeEnabled = shuffle
+        activePlayer.setMediaItems(items, startIndex.coerceIn(items.indices), 0L)
+        activePlayer.prepare()
+        activePlayer.play()
         val selected = queue[startIndex.coerceIn(queue.indices)]
         title = selected.title
         artist = selected.artist
@@ -167,7 +168,8 @@ private fun MusicNovaApp(player: MediaController?) {
         currentMediaId = "local:${selected.id}"
         duration = selected.durationMs
         lyrics = null
-        updateLikeState(title, artist)
+        val localLikeKey = "like_" + (title + "_" + artist).hashCode()
+        liked = context.getSharedPreferences("musicnova_likes", 0).getBoolean(localLikeKey, false)
         fullPlayer = true
         lyricsScreen = false
     }
