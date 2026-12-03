@@ -10,7 +10,7 @@ import java.net.URL
 import java.net.URLEncoder
 
 data class LyricLine(val timeMs: Long, val text: String)
-data class LyricsResult(val lines: List<LyricLine>, val source: String = "LRCLIB", val available: Boolean = lines.isNotEmpty())
+data class LyricsResult(val lines: List<LyricLine>, val source: String = "LRCLIB", val available: Boolean = lines.isNotEmpty(), val isSynced: Boolean = lines.isNotEmpty())
 
 object LyricsRepository {
     private const val BASE = "https://lrclib.net/api/get"
@@ -52,11 +52,11 @@ object LyricsRepository {
         val synced = obj.optString("syncedLyrics").takeIf { it.isNotBlank() && it != "null" }
         val plain = obj.optString("plainLyrics").takeIf { it.isNotBlank() && it != "null" }
         val parsed = synced?.let(::parseLrc).orEmpty()
-        if (parsed.isNotEmpty()) return LyricsResult(parsed)
+        if (parsed.isNotEmpty()) return LyricsResult(parsed, isSynced = true)
         val fallback = plain.orEmpty().lineSequence().mapIndexed { index, line ->
             LyricLine(index * 5000L, line.trim())
         }.filter { it.text.isNotBlank() }.toList()
-        return LyricsResult(fallback)
+        return LyricsResult(fallback, isSynced = false)
     }
 
     fun parseLrc(raw: String): List<LyricLine> {
