@@ -160,7 +160,6 @@ private fun MusicNovaApp(player: MediaController?) {
         currentMediaId = selected.id
         duration = selected.durationSeconds * 1000L
         lyrics = null
-        loadLyrics(title, artist, duration)
         updateLikeState(title, artist)
         fullPlayer = true
         lyricsScreen = false
@@ -190,8 +189,8 @@ private fun MusicNovaApp(player: MediaController?) {
         }
     }
 
-    LaunchedEffect(currentMediaId, title, artist) {
-        if (currentMediaId != null) {
+    LaunchedEffect(currentMediaId, title, artist, duration) {
+        if (currentMediaId != null && duration > 0L) {
             updateLikeState(title, artist)
             loadLyrics(title, artist, duration)
         }
