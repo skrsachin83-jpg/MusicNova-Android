@@ -59,6 +59,7 @@ class PlaybackService : MediaSessionService() {
             activeTrackId = id
             lyricsTrackId = null
             lyricLines = emptyList()
+            WallpaperPlaybackState.publishLyric(null)
             trackLoadJob?.cancel()
             trackLoadJob = serviceScope.launch {
                 repeat(20) {
