@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +29,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import coil.compose.AsyncImage
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.delay
@@ -58,6 +60,26 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+private fun Artwork(url: String?, modifier: Modifier = Modifier, iconSize: androidx.compose.ui.unit.Dp = 32.dp) {
+    Box(
+        modifier.clip(RoundedCornerShape(16.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF3C3024), Color(0xFFE2BC73)))),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!url.isNullOrBlank()) {
+            AsyncImage(
+                model = url,
+                contentDescription = "Album artwork",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Icon(Icons.Default.MusicNote, null, tint = Color.White, modifier = Modifier.size(iconSize))
+        }
+    }
+}
+
+@Composable
 private fun MusicNovaApp(player: MediaController?) {
     var tracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
     var query by remember { mutableStateOf("") }
@@ -67,6 +89,7 @@ private fun MusicNovaApp(player: MediaController?) {
     var fullPlayer by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("MusicNova") }
     var artist by remember { mutableStateOf("Discover independent music") }
+    var artworkUrl by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var playing by remember { mutableStateOf(false) }
@@ -107,6 +130,7 @@ private fun MusicNovaApp(player: MediaController?) {
         player?.play()
         title = selected.title
         artist = selected.artist
+        artworkUrl = selected.artworkUrl
         fullPlayer = true
     }
 
@@ -119,6 +143,7 @@ private fun MusicNovaApp(player: MediaController?) {
                 playing = p.isPlaying
                 p.mediaMetadata.title?.toString()?.takeIf(String::isNotBlank)?.let { title = it }
                 p.mediaMetadata.artist?.toString()?.takeIf(String::isNotBlank)?.let { artist = it }
+                p.mediaMetadata.artworkUri?.toString()?.let { artworkUrl = it }
             }
             delay(400)
         }
@@ -142,7 +167,16 @@ private fun MusicNovaApp(player: MediaController?) {
                             .background(Brush.linearGradient(listOf(Color(0xFF33291D), Color(0xFFD1A34E), Color(0xFF8E6424)))),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Album, null, tint = Color.White, modifier = Modifier.size(112.dp))
+                        if (!artworkUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = artworkUrl,
+                                contentDescription = "Album artwork",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Icon(Icons.Default.Album, null, tint = Color.White, modifier = Modifier.size(112.dp))
+                        }
                     }
                     Spacer(Modifier.height(28.dp))
                     Text(title, fontSize = 25.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -214,11 +248,7 @@ private fun MusicNovaApp(player: MediaController?) {
                                     Modifier.fillMaxWidth().clickable { playTrack(index) }.padding(horizontal = 20.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(Modifier.size(54.dp).clip(RoundedCornerShape(14.dp))
-                                        .background(Brush.linearGradient(listOf(Color(0xFF3C3024), Color(0xFFE2BC73)))),
-                                        contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.MusicNote, null, tint = Color.White, modifier = Modifier.size(28.dp))
-                                    }
+                                    Artwork(track.artworkUrl, Modifier.size(54.dp), 28.dp)
                                     Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
                                         Text(track.title, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                         Text(track.artist, color = Muted, fontSize = 12.sp, maxLines = 1)
@@ -231,7 +261,7 @@ private fun MusicNovaApp(player: MediaController?) {
                     }
                     if (player?.currentMediaItem != null) {
                         Row(Modifier.fillMaxWidth().clickable { fullPlayer = true }.background(Color.White).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Album, null, tint = Gold, modifier = Modifier.size(38.dp))
+                            Artwork(artworkUrl, Modifier.size(42.dp), 22.dp)
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                 Text(artist, color = Muted, fontSize = 12.sp)
