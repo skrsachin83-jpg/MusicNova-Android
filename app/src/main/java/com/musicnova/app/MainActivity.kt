@@ -109,6 +109,10 @@ private fun MusicNovaApp(player: MediaController?) {
     var liked by remember { mutableStateOf(false) }
     var lyrics by remember { mutableStateOf<LyricsResult?>(null) }
     var lyricsLoading by remember { mutableStateOf(false) }
+    val companionTrack by CompanionPlaybackState.track.collectAsState()
+    var companionPosition by remember { mutableLongStateOf(0L) }
+    var companionLyrics by remember { mutableStateOf<LyricsResult?>(null) }
+    var companionEnabled by remember { mutableStateOf(CompanionPlaybackState.isListenerEnabled(context)) }
     var albumPalette by remember { mutableStateOf(AlbumPalette.Default) }
     val animatedPalette = AlbumPalette(
         dominant = animateColorAsState(albumPalette.dominant, animationSpec = tween(700), label = "album-dominant").value,
@@ -235,6 +239,24 @@ private fun MusicNovaApp(player: MediaController?) {
     }
 
     LaunchedEffect(Unit) { loadMusic() }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 4) while (true) {
+            companionEnabled = CompanionPlaybackState.isListenerEnabled(context)
+            delay(1000L)
+        }
+    }
+    LaunchedEffect(companionTrack?.sessionId, companionTrack?.title, companionTrack?.artist, companionTrack?.durationMs) {
+        val t = companionTrack
+        companionLyrics = if (t == null) null else runCatching {
+            LyricsRepository.load(context, t.title, t.artist, t.durationMs)
+        }.getOrElse { LyricsResult(emptyList()) }
+    }
+    LaunchedEffect(companionTrack) {
+        while (companionTrack != null) {
+            companionPosition = CompanionPlaybackState.estimatedPositionMs(companionTrack!!)
+            delay(100L)
+        }
+    }
 
     LaunchedEffect(player) {
         while (true) {
@@ -297,6 +319,22 @@ private fun MusicNovaApp(player: MediaController?) {
     )) {
         Surface(Modifier.fillMaxSize(), color = MusicNovaColors.Background) {
             when {
+                companionTrack != null && lyricsScreen -> SyncedLyricsScreen(
+                    title = companionTrack!!.title, artist = companionTrack!!.artist,
+                    lyrics = companionLyrics, positionMs = companionPosition,
+                    highlightColor = animatedPalette.vibrant, onBack = { lyricsScreen = false }
+                )
+                companionTrack != null -> NowPlayingScreen(
+                    title = companionTrack!!.title, artist = companionTrack!!.artist,
+                    artworkUrl = companionTrack!!.artworkUri, palette = animatedPalette,
+                    positionMs = companionPosition, durationMs = companionTrack!!.durationMs,
+                    isPlaying = companionTrack!!.isPlaying, isLiked = false,
+                    shuffleEnabled = false, repeatEnabled = false, lyrics = companionLyrics,
+                    onLike = {}, onSeek = {}, onShuffle = {}, onPrevious = {}, onPlayPause = {},
+                    onNext = {}, onRepeat = {}, onLyrics = { lyricsScreen = true },
+                    onBack = { fullPlayer = false }, companionMode = true,
+                    onLockScreenLyrics = { runCatching { context.startActivity(Intent(context, LockScreenLyricsActivity::class.java)) } }
+                )
                 lyricsScreen -> SyncedLyricsScreen(
                     title = title, artist = artist, lyrics = lyrics, positionMs = position,
                     highlightColor = animatedPalette.vibrant, onBack = { lyricsScreen = false }
@@ -344,7 +382,9 @@ private fun MusicNovaApp(player: MediaController?) {
                     onOpenPlatform = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
                 )
                 selectedTab == 4 -> MusicNovaSettingsScreen(
+                    companionEnabled = companionEnabled,
                     onBack = { selectedTab = 0 },
+                    onEnableCompanion = { runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } },
                     onSetWallpaper = {
                         val wallpaperIntent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
                             .putExtra(
