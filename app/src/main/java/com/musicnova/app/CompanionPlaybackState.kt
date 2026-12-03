@@ -12,7 +12,7 @@ data class CompanionTrack(val sessionId:String,val packageName:String,val title:
 }
 object CompanionPlaybackState {
     private val mutableTrack=MutableStateFlow<CompanionTrack?>(null)
-    val track:StateFlow<CompanionTrack?>=mutableTrack.asStateFlow()
+    val track:StateFlow<CompanionTrack?> = mutableTrack.asStateFlow()
     fun publish(value:CompanionTrack){mutableTrack.value=value}
     fun clear(sessionId:String?=null){if(sessionId==null||mutableTrack.value?.sessionId==sessionId)mutableTrack.value=null}
     fun estimatedPositionMs(value:CompanionTrack,nowElapsedRealtimeMs:Long=SystemClock.elapsedRealtime()):Long {
