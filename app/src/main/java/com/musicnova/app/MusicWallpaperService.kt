@@ -132,7 +132,7 @@ class MusicWallpaperService : WallpaperService() {
         }
 
         private fun updateFallbackBlur() {
-            fallbackBlur?.takeIf { !it.isRecycled }?.recycle()
+            fallbackBlur?.takeIf { it !== artwork && !it.isRecycled }?.recycle()
             fallbackBlur = null
             val source = artwork ?: return
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
