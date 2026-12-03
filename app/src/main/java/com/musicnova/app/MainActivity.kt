@@ -1,6 +1,7 @@
 package com.musicnova.app
 
 import android.content.ComponentName
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -24,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,6 +98,7 @@ private fun MusicNovaApp(player: MediaController?) {
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var playing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     fun loadMusic(search: String? = null) {
@@ -206,6 +209,14 @@ private fun MusicNovaApp(player: MediaController?) {
                     Text("Streaming online • No phone MP3 required", Modifier.align(Alignment.CenterHorizontally).padding(bottom = 28.dp), color = Muted, fontSize = 12.sp)
                     Spacer(Modifier.weight(.3f))
                 }
+            } else if (selectedTab == 3) {
+                PlatformDirectory(
+                    query = query,
+                    onQueryChange = { query = it },
+                    onOpenPlatform = { url ->
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                    }
+                )
             } else {
                 Column(Modifier.fillMaxSize()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -327,13 +338,13 @@ private fun MusicNovaApp(player: MediaController?) {
                         }
                     }
                     NavigationBar(containerColor = Color.White) {
-                        listOf("Home", "Search", "Library", "Profile").forEachIndexed { i, label ->
+                        listOf("Home", "Search", "Library", "Platforms", "Profile").forEachIndexed { i, label ->
                             NavigationBarItem(
                                 selected = selectedTab == i, onClick = {
                                     selectedTab = i
                                     if (i == 1) { /* Search field remains ready above */ }
                                 },
-                                icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Person)[i], null) },
+                                icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Public, Icons.Default.Person)[i], null) },
                                 label = { Text(label) }
                             )
                         }
@@ -341,6 +352,63 @@ private fun MusicNovaApp(player: MediaController?) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlatformDirectory(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onOpenPlatform: (String) -> Unit
+) {
+    val platforms = listOf(
+        Triple("Spotify", "Music streaming • Free tier and paid plans", "https://open.spotify.com/search/"),
+        Triple("YouTube Music", "Official music videos and music catalog", "https://music.youtube.com/search?q="),
+        Triple("JioSaavn", "Indian and international music", "https://www.jiosaavn.com/search/"),
+        Triple("Amazon Music", "Music streaming by Amazon", "https://music.amazon.in/search/"),
+        Triple("Apple Music", "Apple's music catalog", "https://music.apple.com/in/search?term="),
+        Triple("SoundCloud", "Independent artists, remixes and DJ sets", "https://soundcloud.com/search?q="),
+        Triple("Audiomack", "Hip-hop, rap and independent music", "https://audiomack.com/search/"),
+        Triple("Deezer", "International music streaming", "https://www.deezer.com/search/"),
+        Triple("Bandcamp", "Independent artists and releases", "https://bandcamp.com/search?q=")
+    )
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Text("Music platforms", fontSize = 27.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 24.dp))
+        Text("Search on other services and open their official app or website.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Song, artist, album…") },
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            singleLine = true,
+            shape = RoundedCornerShape(18.dp)
+        )
+        Text("Choose a platform", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.padding(vertical = 16.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            itemsIndexed(platforms) { _, platform ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        val encoded = Uri.encode(query.ifBlank { "popular music" })
+                        onOpenPlatform(platform.third + encoded)
+                    },
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFF3C3024), Color(0xFFE2BC73)))), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.MusicNote, null, tint = Color.White, modifier = Modifier.size(25.dp))
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
+                            Text(platform.first, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(platform.second, color = Muted, fontSize = 12.sp)
+                        }
+                        Icon(Icons.Default.OpenInNew, null, tint = Gold)
+                    }
+                }
+            }
+        }
+        Text("Availability, subscriptions, ads and playback are controlled by each provider. MusicNova does not bypass their restrictions.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 12.dp))
     }
 }
 
