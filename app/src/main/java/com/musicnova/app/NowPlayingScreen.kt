@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -65,11 +66,11 @@ fun NowPlayingScreen(
             .padding(horizontal = 24.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = MusicNovaColors.Text, fontSize = 34.sp, modifier = Modifier.weight(1f))
-            Text("NOW PLAYING", color = MusicNovaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            IconButton(onClick = onLike) {
-                Icon(if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like track", tint = accent)
+            IconButton(onClick = onBack, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Default.ArrowBack, "Back", tint = MusicNovaColors.Text)
             }
+            Text("NOW PLAYING", color = MusicNovaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Spacer(Modifier.weight(1f))
         }
         Spacer(Modifier.height(14.dp))
         Box(
