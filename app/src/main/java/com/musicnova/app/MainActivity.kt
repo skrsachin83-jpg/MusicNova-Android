@@ -35,7 +35,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.delay
-import java.util.concurrent.Future
+import com.google.common.util.concurrent.ListenableFuture
 
 private val Ivory = Color(0xFFFFFBF4)
 private val Gold = Color(0xFFC18A2B)
@@ -44,7 +44,7 @@ private val Muted = Color(0xFF82796D)
 
 class MainActivity : ComponentActivity() {
     private var controller by mutableStateOf<MediaController?>(null)
-    private var controllerFuture: Future<MediaController>? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
