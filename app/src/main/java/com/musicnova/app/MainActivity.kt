@@ -6,6 +6,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.tween
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -101,6 +103,11 @@ private fun MusicNovaApp(player: MediaController?) {
     var lyrics by remember { mutableStateOf<LyricsResult?>(null) }
     var lyricsLoading by remember { mutableStateOf(false) }
     var albumPalette by remember { mutableStateOf(AlbumPalette.Default) }
+    val animatedPalette = AlbumPalette(
+        dominant = animateColorAsState(albumPalette.dominant, animationSpec = tween(700), label = "album-dominant").value,
+        vibrant = animateColorAsState(albumPalette.vibrant, animationSpec = tween(700), label = "album-vibrant").value,
+        muted = animateColorAsState(albumPalette.muted, animationSpec = tween(700), label = "album-muted").value
+    )
 
     fun loadMusic(search: String? = null) {
         scope.launch {
@@ -224,10 +231,10 @@ private fun MusicNovaApp(player: MediaController?) {
             when {
                 lyricsScreen -> SyncedLyricsScreen(
                     title = title, artist = artist, lyrics = lyrics, positionMs = position,
-                    highlightColor = albumPalette.vibrant, onBack = { lyricsScreen = false }
+                    highlightColor = animatedPalette.vibrant, onBack = { lyricsScreen = false }
                 )
                 fullPlayer -> NowPlayingScreen(
-                    title = title, artist = artist, artworkUrl = artworkUrl, palette = albumPalette,
+                    title = title, artist = artist, artworkUrl = artworkUrl, palette = animatedPalette,
                     positionMs = position, durationMs = duration, isPlaying = playing, isLiked = liked,
                     shuffleEnabled = shuffleEnabled, repeatEnabled = repeatEnabled, lyrics = lyrics,
                     onLike = ::toggleLike,
