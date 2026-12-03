@@ -249,6 +249,17 @@ private fun MusicNovaApp(player: MediaController?) {
                     query = query, onQueryChange = { query = it }, onNavigate = { selectedTab = it },
                     onOpenPlatform = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
                 )
+                selectedTab == 4 -> MusicNovaSettingsScreen(
+                    onBack = { selectedTab = 0 },
+                    onSetWallpaper = {
+                        val wallpaperIntent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                            .putExtra(
+                                android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                                ComponentName(context, MusicWallpaperService::class.java)
+                            )
+                        runCatching { context.startActivity(wallpaperIntent) }
+                    }
+                )
                 else -> HomeScreen(
                     tracks = tracks, query = query, selectedGenre = selectedGenre, loading = loading, error = error,
                     player = player, title = title, artist = artist, artworkUrl = artworkUrl, playing = playing,
