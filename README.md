@@ -1,25 +1,27 @@
 # MusicNova Android
 
-Luxury Ivory + Champagne Gold online music discovery and streaming app.
+Online music discovery and streaming app for Android. Package: `com.musicnova.app`.
 
-## MusicNova Free
-- The Home screen discovers and streams playable, non-gated tracks from the Audius catalog through Media3.
-- Genre/language discovery includes Hindi, Bollywood, Punjabi, Haryanvi, Bhojpuri, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Odia, Assamese, Urdu, Kashmiri, Konkani, Manipuri, Sanskrit, Sindhi, Dogri, Santali, Maithili, Rap/Hip-Hop, English, Pop, Rock, EDM and Devotional.
-- No requirement to select or download MP3 files stored on the phone.
-- Track artwork is loaded from source metadata when available.
-- Free catalog coverage is dependent on catalog availability, artist permissions and each track's streamability. This is not a guarantee of all mainstream label releases.
+## Stage 1: Now Playing and synced lyrics
+- Dark midnight + gold palette: background `#0B0B10`, surface `#16161D`, text `#F5F1E8`, accent `#D9B56E`.
+- Compose Now Playing screen with large album artwork, artwork-derived glow, title/artist, persistent like toggle, seek bar and timestamps, shuffle, previous, play/pause, next and repeat.
+- AndroidX Palette extracts dominant, vibrant and muted colors from album artwork. Compose animates palette transitions when the track artwork changes.
+- Three-line lyrics preview opens a full synced lyrics screen.
+- LRCLIB lookup uses the documented `/api/get` endpoint with track title, artist and duration. LRC timestamps are parsed and highlighted against Media3 playback position at approximately 100 ms intervals; the lyrics list follows the active line.
+- Lyrics responses are cached in the app cache directory for up to seven days. The full lyrics view includes A-/A+ text controls, `Lyrics not available` fallback and `Lyrics: LRCLIB` credit.
 
-## Other streaming services
-The Platforms tab provides search handoffs to official provider apps/sites for Spotify, YouTube Music, JioSaavn, Amazon Music, Apple Music, SoundCloud, Audiomack, Deezer, Bandcamp, Audius and Jamendo.
-- These are external handoffs, not integrations that play third-party subscription catalogs inside MusicNova.
-- Each provider controls its own playback, subscription, ads, account login, regional availability and terms.
-- MusicNova does not bypass paid access, advertisements, DRM or provider restrictions.
-- Audius is also used as the in-app free streaming catalog on Home.
+## Music catalog and external platforms
+- Audius is the in-app independent-music source. Track streamability and gating metadata are checked before playback.
+- Regional-language and genre search chips remain available.
+- Other music services are opened through their official search pages/apps. Their subscriptions, playback, ads, regional availability and terms remain under each provider's control.
 
-## Build
-Open in Android Studio with JDK 17 and Android SDK 35, sync Gradle, then build the app module. GitHub Actions also builds a debug APK.
+## Build and test
+- JDK 17, Android Gradle Plugin 8.7.3, Gradle 8.9, compile SDK 35.
+- GitHub Actions builds and uploads a debug APK on pull requests targeting `main`.
+- Test on a device: search and play a track with artwork; verify palette transition, like persistence, seek/transport controls, lyrics preview, synced highlight/auto-scroll, font-size controls, no-lyrics fallback and cached second load.
 
-## Current limitations
-- The current implementation is an early streaming/discovery build and must pass CI and be tested on a physical Android device before release.
-- No fixed bitrate is promised: the source encoding and network conditions determine actual audio quality.
-- Playlists, account sync, favorites persistence, and advanced recommendations remain to be implemented.
+## Limitations
+- LRCLIB coverage varies by track; not every song has synced lyrics.
+- Plain lyrics, when supplied without synced timestamps, are displayed as a readable fallback and cannot be time-accurate.
+- The Palette API uses artwork colors when the artwork can be loaded; fallback colors are used otherwise.
+- Device playback and network behavior must be verified on a physical Android device before release.
