@@ -17,16 +17,30 @@ data class OnlineTrack(
     val source: String = "Audius"
 )
 
+data class CatalogPage(
+    val tracks: List<OnlineTrack>,
+    val nextOffset: Int,
+    val hasMore: Boolean
+)
+
 object AudiusRepository {
     private const val BASE = "https://api.audius.co/v1"
     private const val APP_NAME = "MusicNova"
+    const val PAGE_SIZE = 50
 
-    suspend fun trending(): List<OnlineTrack> = requestTracks("/tracks/trending?limit=30")
-    suspend fun search(query: String): List<OnlineTrack> =
-        requestTracks("/tracks/search?query=${Uri.encode(query)}&limit=30")
+    suspend fun trending(offset: Int = 0): CatalogPage =
+        requestTracks("/tracks/trending", offset)
 
-    private suspend fun requestTracks(path: String): List<OnlineTrack> = withContext(Dispatchers.IO) {
-        val connection = (URL("$BASE$path&app_name=$APP_NAME").openConnection() as HttpURLConnection).apply {
+    suspend fun search(query: String, offset: Int = 0): CatalogPage =
+        requestTracks("/tracks/search?query=${Uri.encode(query)}", offset)
+
+    private suspend fun requestTracks(path: String, offset: Int): CatalogPage = withContext(Dispatchers.IO) {
+        val url = Uri.parse("$BASE$path").buildUpon()
+            .appendQueryParameter("limit", PAGE_SIZE.toString())
+            .appendQueryParameter("offset", offset.toString())
+            .appendQueryParameter("app_name", APP_NAME)
+            .build().toString()
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 12000
             readTimeout = 18000
@@ -38,9 +52,10 @@ object AudiusRepository {
             val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("Audius returned HTTP $code")
-            val data = JSONObject(body).optJSONArray("data") ?: return@withContext emptyList()
-            buildList {
-                for (i in 0 until data.length()) {
+            val data = JSONObject(body).optJSONArray("data") ?: return@withContext CatalogPage(emptyList(), offset, false)
+            val rawCount = data.length()
+            val tracks = buildList {
+                for (i in 0 until rawCount) {
                     val item = data.optJSONObject(i) ?: continue
                     if (!item.optBoolean("is_streamable", false) || item.optBoolean("is_stream_gated", false)) continue
                     val id = item.optString("id")
@@ -60,6 +75,7 @@ object AudiusRepository {
                     ))
                 }
             }
+            CatalogPage(tracks, offset + rawCount, rawCount == PAGE_SIZE)
         } finally {
             connection.disconnect()
         }
