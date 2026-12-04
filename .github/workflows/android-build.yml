@@ -2,9 +2,9 @@ name: Android Build
 
 on:
   push:
-    branches: [ main, 'feature/**' ]
+    branches: [ main, 'feature/**', 'release/**' ]
   pull_request:
-    branches: [ main, 'feature/**' ]
+    branches: [ main, 'feature/**', 'release/**' ]
   workflow_dispatch:
 
 permissions:
@@ -32,21 +32,41 @@ jobs:
       - name: Verify merged release manifest
         run: gradle --no-daemon :app:processReleaseManifest
       - name: Build debug APK
+        env:
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+          GITHUB_SHA: ${{ github.sha }}
         run: gradle --no-daemon assembleDebug
-      - name: Build release APK (unsigned in CI unless signing secrets are configured)
-        run: gradle --no-daemon assembleRelease
+      - name: Verify packaged launcher icon
+        run: |
+          aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | grep -i icon
+      - name: Build signed release APK when signing secrets exist
+        env:
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+          GITHUB_SHA: ${{ github.sha }}
+          MUSICNOVA_KEYSTORE_BASE64: ${{ secrets.MUSICNOVA_KEYSTORE_BASE64 }}
+          MUSICNOVA_STORE_PASSWORD: ${{ secrets.MUSICNOVA_STORE_PASSWORD }}
+          MUSICNOVA_KEY_ALIAS: ${{ secrets.MUSICNOVA_KEY_ALIAS }}
+          MUSICNOVA_KEY_PASSWORD: ${{ secrets.MUSICNOVA_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$MUSICNOVA_KEYSTORE_BASE64" && -n "$MUSICNOVA_STORE_PASSWORD" && -n "$MUSICNOVA_KEY_ALIAS" && -n "$MUSICNOVA_KEY_PASSWORD" ]]; then
+            echo "$MUSICNOVA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/musicnova-release.jks"
+            export MUSICNOVA_STORE_FILE="$RUNNER_TEMP/musicnova-release.jks"
+            gradle --no-daemon assembleRelease
+          else
+            echo "Release signing secrets not configured; skipping release APK."
+          fi
       - name: Upload merged manifest
         uses: actions/upload-artifact@v4
         with:
           name: musicnova-merged-release-manifest
           path: app/build/intermediates/merged_manifest/release/processReleaseManifest/AndroidManifest.xml
           if-no-files-found: warn
-      - name: Upload release APK
+      - name: Upload signed release APK
+        if: hashFiles('app/build/outputs/apk/release/app-release.apk') != ''
         uses: actions/upload-artifact@v4
         with:
           name: musicnova-release-apk
           path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: warn
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
