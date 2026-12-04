@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
@@ -144,7 +145,7 @@ fun NowPlayingScreen(
             }
             IconButton(onClick = onNext) { Icon(Icons.Default.SkipNext, "Next", tint = MusicNovaColors.Text, modifier = Modifier.size(34.dp)) }
             IconButton(onClick = onRepeat) { Icon(Icons.Default.Repeat, "Repeat", tint = if (repeatEnabled) accent else MusicNovaColors.SecondaryText) }
-            IconButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, "Up next", tint = MusicNovaColors.SecondaryText) }
+            IconButton(onClick = onQueue) { Icon(Icons.Default.PlaylistPlay, "Up next", tint = MusicNovaColors.SecondaryText) }
         }
         LyricsPreviewCard(lyrics, positionMs, accent, onLyrics)
         if (companionMode && onLockScreenLyrics != null) {
