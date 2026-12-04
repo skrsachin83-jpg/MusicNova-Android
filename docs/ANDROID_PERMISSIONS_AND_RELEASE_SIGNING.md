@@ -20,7 +20,7 @@ The app manifest intentionally declares only:
 
 `READ_EXTERNAL_STORAGE` is declared with `maxSdkVersion=32` for Android 12 and older. Android 13+ uses `READ_MEDIA_AUDIO`.
 
-Manifest merger removal markers are included for SMS, call log, contacts, overlay, package install, all-files access, and package visibility permissions. The Notification Listener service was removed from the app manifest and Companion Mode access UI was removed. This intentionally disables reading other apps' playback metadata in this safer build.
+The app does not declare SMS, call log, contacts, overlay, package install, all-files access, package visibility, notification-listener, or accessibility permissions/services. The Notification Listener service and Companion Mode implementation were removed. CI inspects the merged manifest and fails if these sensitive capabilities reappear.
 
 ## Inspect the merged release manifest
 
@@ -84,7 +84,7 @@ For CI signing, add repository Actions secrets (Settings -> Secrets and variable
 - `MUSICNOVA_KEY_ALIAS`
 - `MUSICNOVA_KEY_PASSWORD`
 
-The workflow can then decode the keystore to a temporary runner file and pass the values as environment variables to Gradle. Never put the JKS or passwords in source control, workflow literals, or APK assets.
+The workflow decodes the keystore to a temporary runner file and passes the values as environment variables to Gradle. If any required signing secret is absent, the Release APK step is skipped; the Debug APK is still built and uploaded. Never put the JKS or passwords in source control, workflow literals, or APK assets.
 
 ## Google Play Protect
 
@@ -98,3 +98,12 @@ MusicNova combines the official Audius API with the Jamendo API v3.0 for in-app 
 Jamendo's free API access is non-commercial. Before monetizing MusicNova, distributing music commercially, or using streams in a revenue-generating service, review Jamendo's current API terms and obtain the appropriate licences/permissions for each track. A public API stream URL is not a blanket commercial music licence.
 
 No scraping, stream-ripping, DRM circumvention, or audio extraction from YouTube, Spotify, JioSaavn, or other third-party services is implemented.
+
+
+## App build identification
+
+The Profile screen displays the app version and the first seven characters of the CI commit SHA. CI supplies `GITHUB_SHA`; local builds display `local`.
+
+## Launcher and splash icon
+
+The adaptive launcher icon has a dark navy background, a gold note/star glyph, and a monochrome layer for themed icons on Android 13+. Density-qualified vector fallback resources are included for older launchers. The original attached raster artwork was not available to the repository-editing session, so the current vector mark is a clean temporary approximation; replace it with the supplied cropped artwork and export the requested PNG density assets when the original image is attached.
