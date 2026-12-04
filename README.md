@@ -43,3 +43,12 @@ Online music discovery and streaming app for Android. Package: `com.musicnova.ap
 - Both integrations use documented offset pagination. The app deduplicates by source-qualified track ID and keeps the existing list while appending the next page.
 - Audius results are filtered for streamability and gated tracks are excluded. Jamendo playback remains subject to its API terms and each track's licence.
 - This is metadata discovery plus provider-authorized streaming, not a bulk MP3 downloader or a permanent mirror of either provider's catalogue. The visible in-memory list is not a promise that every track remains available indefinitely.
+
+## Online-only library and playback
+- Library is online-only: Favorites, Room-backed Playlists, and the latest 100 play events.
+- Playlist entries persist only a provider source and provider track identifier; no audio files are copied or stored.
+- Supported in-app catalogs: Audius, Jamendo and Internet Archive public audio metadata/download streams. Internet Archive uses its documented Advanced Search and Metadata endpoints; only publicly accessible audio files are considered.
+- Up Next exposes the active Media3 queue with remove and move controls.
+- Local device music browsing and audio-library permissions are not included.
+- Offline playback is not supported. When a stream cannot be reached, the player reports that the connection/stream is unavailable and offers retry; a refreshed stream URL may be resolved for supported sources.
+- Manual test: with network access, search and play one track from each provider; toggle Favorite and restart the app; create, rename and delete a playlist; add/remove each provider track; confirm Recently Played retains no more than 100 play events; open Up Next, reorder and remove items; disable network and confirm the offline error/retry state; confirm Android app permissions contain no READ_MEDIA_AUDIO or READ_EXTERNAL_STORAGE.
