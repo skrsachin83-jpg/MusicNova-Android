@@ -8,19 +8,28 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object JamendoRepository {
-    private const val ENDPOINT = "https://api.jamendo.com/v3.0/tracks/"
+    private const val ENDPOINT = "https://api.jamendo.com/v3.0"
+    const val PAGE_SIZE = 100
 
-    suspend fun search(query: String): List<OnlineTrack> = withContext(Dispatchers.IO) {
+    suspend fun trending(offset: Int = 0): CatalogPage =
+        requestTracks("/charts/track/", null, offset)
+
+    suspend fun search(query: String, offset: Int = 0): CatalogPage {
+        if (query.isBlank()) return trending(offset)
+        return requestTracks("/tracks/", query, offset)
+    }
+
+    private suspend fun requestTracks(path: String, query: String?, offset: Int): CatalogPage = withContext(Dispatchers.IO) {
         val clientId = BuildConfig.JAMENDO_CLIENT_ID.trim()
-        if (clientId.isEmpty() || query.isBlank()) return@withContext emptyList()
-        val url = Uri.parse(ENDPOINT).buildUpon()
+        if (clientId.isEmpty()) return@withContext CatalogPage(emptyList(), offset, false)
+        val builder = Uri.parse("$ENDPOINT$path").buildUpon()
             .appendQueryParameter("client_id", clientId)
             .appendQueryParameter("format", "json")
-            .appendQueryParameter("limit", "30")
-            .appendQueryParameter("search", query)
+            .appendQueryParameter("limit", PAGE_SIZE.toString())
+            .appendQueryParameter("offset", offset.toString())
             .appendQueryParameter("audioformat", "mp32")
-            .build().toString()
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        if (!query.isNullOrBlank()) builder.appendQueryParameter("search", query)
+        val connection = (URL(builder.build().toString()).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 10000
             readTimeout = 15000
@@ -29,11 +38,12 @@ object JamendoRepository {
         }
         try {
             val code = connection.responseCode
-            if (code !in 200..299) return@withContext emptyList()
+            if (code !in 200..299) throw IllegalStateException("Jamendo returned HTTP $code")
             val body = connection.inputStream.bufferedReader().use { it.readText() }
-            val results = JSONObject(body).optJSONArray("results") ?: return@withContext emptyList()
-            buildList {
-                for (i in 0 until results.length()) {
+            val results = JSONObject(body).optJSONArray("results") ?: return@withContext CatalogPage(emptyList(), offset, false)
+            val rawCount = results.length()
+            val tracks = buildList {
+                for (i in 0 until rawCount) {
                     val item = results.optJSONObject(i) ?: continue
                     val audio = item.optString("audio").takeIf { it.startsWith("https://") } ?: continue
                     val id = item.optString("id").takeIf { it.isNotBlank() } ?: continue
@@ -48,6 +58,7 @@ object JamendoRepository {
                     ))
                 }
             }
+            CatalogPage(tracks, offset + rawCount, rawCount == PAGE_SIZE)
         } finally {
             connection.disconnect()
         }
