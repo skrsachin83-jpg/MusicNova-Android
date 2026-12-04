@@ -170,13 +170,13 @@ fun LocalMusicLibraryScreen(
             }
         }
         NavigationBar(containerColor = MusicNovaColors.Surface) {
-            listOf("Home", "Search", "Library", "Platforms", "Settings").forEachIndexed { index, label ->
+            listOf("Home", "Search", "Library", "Profile").forEachIndexed { index, label ->
                 NavigationBarItem(
                     selected = index == 2,
                     onClick = { onNavigate(index) },
                     icon = {
                         Icon(
-                            listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Public, Icons.Default.Settings)[index],
+                            listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Person)[index],
                             null
                         )
                     },
