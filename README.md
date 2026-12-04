@@ -1,25 +1,34 @@
 # MusicNova Android
 
-Luxury Ivory + Champagne Gold online music discovery and streaming app.
+Ivory + Champagne Gold Android music player built with Kotlin, Jetpack Compose and AndroidX Media3.
 
-## MusicNova Free
-- The Home screen discovers and streams playable, non-gated tracks from the Audius catalog through Media3.
-- Genre/language discovery includes Hindi, Bollywood, Punjabi, Haryanvi, Bhojpuri, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Odia, Assamese, Urdu, Kashmiri, Konkani, Manipuri, Sanskrit, Sindhi, Dogri, Santali, Maithili, Rap/Hip-Hop, English, Pop, Rock, EDM and Devotional.
-- No requirement to select or download MP3 files stored on the phone.
-- Track artwork is loaded from source metadata when available.
-- Free catalog coverage is dependent on catalog availability, artist permissions and each track's streamability. This is not a guarantee of all mainstream label releases.
+## Features
 
-## Other streaming services
-The Platforms tab provides search handoffs to official provider apps/sites for Spotify, YouTube Music, JioSaavn, Amazon Music, Apple Music, SoundCloud, Audiomack, Deezer, Bandcamp, Audius and Jamendo.
-- These are external handoffs, not integrations that play third-party subscription catalogs inside MusicNova.
-- Each provider controls its own playback, subscription, ads, account login, regional availability and terms.
-- MusicNova does not bypass paid access, advertisements, DRM or provider restrictions.
-- Audius is also used as the in-app free streaming catalog on Home.
+- **Home:** discover and stream playable, non-gated tracks from the Audius catalog through Media3.
+- **My Library:** scan audio indexed by Android MediaStore, search the device library, sort by title, artist or recently added, and play local audio.
+- **Unified playback:** Audius streams and local audio files use the same Media3 ExoPlayer instance and queue.
+- **Playback controls:** next, previous, shuffle and repeat controls; MediaSession notification and lock-screen controls; playback can continue when the screen is off.
+- **Platforms:** shortcuts to official music provider apps and websites.
+- **Album art:** source artwork is shown when available; local artwork is read from Android's media index.
+- **Adaptive launcher icon:** Android adaptive icon resources for launcher and round launcher variants.
+
+## Local audio privacy and permissions
+
+MusicNova reads audio metadata exposed by Android MediaStore. It requests:
+- `READ_MEDIA_AUDIO` on Android 13 (API 33) and newer.
+- `READ_EXTERNAL_STORAGE` on Android 12L (API 32) and older.
+
+The app does not upload, copy, or modify local audio files. Revoking the permission prevents library scanning; online Audius playback remains available.
+
+## Legal sources and limitations
+
+- **Audius:** MusicNova uses the official Audius API for tracks that the service marks streamable and not stream-gated. Catalog availability, artist settings, region and network conditions can change. This catalog does not guarantee mainstream label or Bollywood releases.
+- **Device library:** local files are selected from the Android MediaStore index and remain on the user's device. MusicNova does not distribute or provide copyrighted files.
+- **Platforms tab:** provider entries open official provider apps or websites. They are handoffs, not integrations that play another provider's subscription catalog inside MusicNova. Provider accounts, subscriptions, ads, availability and terms are controlled by those providers.
+- MusicNova does not scrape websites, extract audio from video platforms, bypass DRM, bypass advertisements or unlock paid catalogs.
+- Audio quality and uninterrupted playback depend on the source file/stream, network, device and Android background-execution policies. OEM battery restrictions may still affect background playback.
+- The app does not guarantee access to every song, a fixed bitrate, or permanent availability of third-party streams.
 
 ## Build
-Open in Android Studio with JDK 17 and Android SDK 35, sync Gradle, then build the app module. GitHub Actions also builds a debug APK.
 
-## Current limitations
-- The current implementation is an early streaming/discovery build and must pass CI and be tested on a physical Android device before release.
-- No fixed bitrate is promised: the source encoding and network conditions determine actual audio quality.
-- Playlists, account sync, favorites persistence, and advanced recommendations remain to be implemented.
+Open the repository in Android Studio with JDK 17 and Android SDK 35, sync Gradle, then build the app module. GitHub Actions runs `gradle --no-daemon assembleDebug` for pushes and pull requests targeting `main`.
