@@ -13,11 +13,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun MusicNovaSettingsScreen(onBack: () -> Unit, onSetWallpaper: () -> Unit, buildInfo: String) {
+fun MusicNovaSettingsScreen(onBack: () -> Unit, onSetWallpaper: () -> Unit, buildInfo: String, onNavigate: (Int) -> Unit) {
     Column(
         Modifier.fillMaxSize().background(MusicNovaColors.Background).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -58,6 +64,16 @@ fun MusicNovaSettingsScreen(onBack: () -> Unit, onSetWallpaper: () -> Unit, buil
                 Icon(Icons.Default.Wallpaper, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Set as wallpaper", fontWeight = FontWeight.Bold)
+            }
+        }
+        NavigationBar(containerColor = MusicNovaColors.Surface) {
+            listOf("Home", "Search", "Library", "Profile").forEachIndexed { index, label ->
+                NavigationBarItem(
+                    selected = index == 3,
+                    onClick = { onNavigate(index) },
+                    icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Person)[index], null) },
+                    label = { Text(label) }
+                )
             }
         }
     }
