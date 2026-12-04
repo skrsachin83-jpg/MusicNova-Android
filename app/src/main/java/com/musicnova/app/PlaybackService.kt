@@ -45,13 +45,7 @@ class PlaybackService : MediaSessionService() {
             .build()
         mediaSession = MediaSession.Builder(this, player).build()
         player.addListener(object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
-                    retryAttempted.clear()
-                    consecutiveFailures = 0
-                }
-                publishCurrentTrack()
-            }
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishCurrentTrack()
             override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) = publishCurrentTrack()
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
