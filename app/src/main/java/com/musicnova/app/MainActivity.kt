@@ -394,28 +394,12 @@ private fun HomeScreen(
     )
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("♫", color = MusicNovaColors.Accent, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+            Image(painter = painterResource(R.mipmap.ic_launcher), contentDescription = "MusicNova logo", modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
             Spacer(Modifier.width(8.dp))
             Text("Music", color = MusicNovaColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text("Nova", color = MusicNovaColors.Accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Icon(Icons.Default.Wifi, "Online", tint = MusicNovaColors.Accent)
-        }
-        if (companionTrack != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(16.dp)).background(MusicNovaColors.Surface)
-                    .clickable(onClick = onOpenCompanion).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Artwork(companionTrack.artworkUri, Modifier.size(46.dp))
-                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                    Text("PLAYING IN ANOTHER APP", color = MusicNovaColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text(companionTrack.title, color = MusicNovaColors.Text, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text(companionTrack.artist, color = MusicNovaColors.SecondaryText, fontSize = 11.sp, maxLines = 1)
-                }
-                Icon(Icons.Default.ChevronRight, null, tint = MusicNovaColors.Accent)
-            }
         }
         Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF101A2B), Color(0xFF252044), Color(0xFF11131D))))
@@ -432,18 +416,6 @@ private fun HomeScreen(
                 Text("Your world. Your soundtrack.", color = Color.White.copy(alpha = .82f), fontSize = 12.sp)
             }
         }
-        OutlinedTextField(
-            value = query, onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-            placeholder = { Text("Search songs, artists, genres…") },
-            leadingIcon = { Icon(Icons.Default.Search, null) },
-            trailingIcon = { IconButton(onClick = onSearch) { Icon(Icons.Default.ArrowForward, "Search", tint = MusicNovaColors.Accent) } },
-            singleLine = true, shape = RoundedCornerShape(18.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = MusicNovaColors.Text, unfocusedTextColor = MusicNovaColors.Text,
-                focusedBorderColor = MusicNovaColors.Accent, unfocusedBorderColor = MusicNovaColors.SecondaryText
-            )
-        )
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             categories.forEach { (label, term) ->
                 FilterChip(
@@ -457,7 +429,7 @@ private fun HomeScreen(
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (query.isBlank()) "Trending on Audius" else "$selectedGenre on Audius", Modifier.weight(1f), color = MusicNovaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(if (query.isBlank()) "Discover independent music" else "$selectedGenre", Modifier.weight(1f), color = MusicNovaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             TextButton(onClick = onExplore) { Text("Explore", color = MusicNovaColors.Accent) }
         }
         when {
@@ -475,6 +447,7 @@ private fun HomeScreen(
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(track.title, color = MusicNovaColors.Text, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             Text(track.artist, color = MusicNovaColors.SecondaryText, fontSize = 12.sp, maxLines = 1)
+                            Text(track.source, color = MusicNovaColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                         Text(formatDuration(track.durationSeconds * 1000L), color = MusicNovaColors.SecondaryText, fontSize = 11.sp)
                         IconButton(onClick = { onPlay(index) }) { Icon(Icons.Default.PlayCircle, "Play", tint = MusicNovaColors.Accent, modifier = Modifier.size(30.dp)) }
@@ -493,10 +466,10 @@ private fun HomeScreen(
             }
         }
         NavigationBar(containerColor = MusicNovaColors.Surface) {
-            listOf("Home", "Search", "Library", "Platforms", "Settings").forEachIndexed { i, label ->
+            listOf("Home", "Search", "Library", "Profile").forEachIndexed { i, label ->
                 NavigationBarItem(
                     selected = selectedTab == i, onClick = { onTab(i) },
-                    icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Public, Icons.Default.Settings)[i], null) },
+                    icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Person)[i], null) },
                     label = { Text(label) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = MusicNovaColors.Accent, selectedTextColor = MusicNovaColors.Accent, unselectedIconColor = MusicNovaColors.SecondaryText, unselectedTextColor = MusicNovaColors.SecondaryText, indicatorColor = MusicNovaColors.Accent.copy(alpha = .14f))
                 )
@@ -505,51 +478,3 @@ private fun HomeScreen(
     }
 }
 
-@Composable
-private fun PlatformDirectory(query: String, onQueryChange: (String) -> Unit, onNavigate: (Int) -> Unit, onOpenPlatform: (String) -> Unit) {
-    // These are official provider search destinations. MusicNova does not extract or re-host
-    // copyrighted streams; playback and downloads remain inside each provider's app/site.
-    val platforms = listOf(
-        Triple("YouTube", "Official video and music search", "https://www.youtube.com/results?search_query="),
-        Triple("YouTube Music", "Official music catalog and lyrics features", "https://music.youtube.com/search?q="),
-        Triple("SoundCloud", "Independent artists, remixes and underground rap", "https://soundcloud.com/search?q="),
-        Triple("Audiomack", "Hip-hop, mixtapes and eligible free offline tracks", "https://audiomack.com/search/"),
-        Triple("Spotify", "Popular releases, playlists and independent artists", "https://open.spotify.com/search/"),
-        Triple("JioSaavn", "Indian and regional-language music", "https://www.jiosaavn.com/search/"),
-        Triple("Amazon Music", "Official music catalog", "https://music.amazon.in/search/"),
-        Triple("Apple Music", "Official music catalog", "https://music.apple.com/in/search?term="),
-        Triple("Deezer", "International music catalog", "https://www.deezer.com/search/"),
-        Triple("Bandcamp", "Independent artists and direct releases", "https://bandcamp.com/search?q="),
-        Triple("Audius", "Independent music playable inside MusicNova", "https://audius.co/search/"),
-        Triple("Jamendo", "Independent music with licensing options", "https://www.jamendo.com/search")
-    )
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Text("Music platforms", color = MusicNovaColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp))
-        Text("One search. Explore official catalogs across music services.", color = MusicNovaColors.SecondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
-        OutlinedTextField(value = query, onValueChange = onQueryChange, modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Song, artist, album, Bhojpuri rap…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
-        Text("Choose a platform", color = MusicNovaColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
-        LazyColumn(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(platforms) { _, p ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MusicNovaColors.Surface)
-                    .clickable { onOpenPlatform(p.third + Uri.encode(query.ifBlank { "new music" })) }.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.MusicNote, null, tint = MusicNovaColors.Accent, modifier = Modifier.size(30.dp))
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(p.first, color = MusicNovaColors.Text, fontWeight = FontWeight.Bold)
-                        Text(p.second, color = MusicNovaColors.SecondaryText, fontSize = 11.sp)
-                    }
-                    Icon(Icons.Default.OpenInNew, null, tint = MusicNovaColors.Accent)
-                }
-            }
-        }
-        Text("MusicNova only opens official provider searches. Streaming, ads, subscriptions, regional access and downloads are controlled by each service. Downloads are available only where the provider explicitly permits them.", color = MusicNovaColors.SecondaryText, fontSize = 10.sp, modifier = Modifier.padding(vertical = 8.dp))
-        NavigationBar(containerColor = MusicNovaColors.Surface) {
-            listOf("Home", "Search", "Library", "Platforms", "Settings").forEachIndexed { index, label ->
-                NavigationBarItem(selected = index == 3, onClick = { onNavigate(index) },
-                    icon = { Icon(listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Public, Icons.Default.Settings)[index], null) },
-                    label = { Text(label) })
-            }
-        }
-    }
-}
