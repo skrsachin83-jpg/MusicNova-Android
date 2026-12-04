@@ -5,13 +5,31 @@ plugins {
 }
 android {
     namespace = "com.musicnova.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.musicnova.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
+    }
+    signingConfigs {
+        create("release") {
+            val storePath = System.getenv("MUSICNOVA_STORE_FILE")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = System.getenv("MUSICNOVA_STORE_PASSWORD")
+                keyAlias = System.getenv("MUSICNOVA_KEY_ALIAS")
+                keyPassword = System.getenv("MUSICNOVA_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            val hasSigning = !System.getenv("MUSICNOVA_STORE_FILE").isNullOrBlank()
+            if (hasSigning) signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
