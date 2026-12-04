@@ -13,7 +13,8 @@ data class OnlineTrack(
     val artist: String,
     val durationSeconds: Int,
     val artworkUrl: String?,
-    val streamUrl: String
+    val streamUrl: String,
+    val source: String = "Audius"
 )
 
 object AudiusRepository {
@@ -36,7 +37,7 @@ object AudiusRepository {
             val code = connection.responseCode
             val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) throw IllegalStateException("Music service returned HTTP $code")
+            if (code !in 200..299) throw IllegalStateException("Audius returned HTTP $code")
             val data = JSONObject(body).optJSONArray("data") ?: return@withContext emptyList()
             buildList {
                 for (i in 0 until data.length()) {
@@ -48,16 +49,15 @@ object AudiusRepository {
                     val artwork = item.optJSONObject("artwork")
                     val image = artwork?.optString("150x150")?.takeIf { !it.isNullOrBlank() && it != "null" }
                         ?: artwork?.optString("480x480")?.takeIf { !it.isNullOrBlank() && it != "null" }
-                    add(
-                        OnlineTrack(
-                            id = id,
-                            title = item.optString("title", "Untitled"),
-                            artist = user?.optString("name")?.takeIf { !it.isNullOrBlank() && it != "null" } ?: "Independent artist",
-                            durationSeconds = item.optInt("duration", 0),
-                            artworkUrl = image,
-                            streamUrl = "$BASE/tracks/$id/stream?app_name=$APP_NAME"
-                        )
-                    )
+                    add(OnlineTrack(
+                        id = "audius:$id",
+                        title = item.optString("title", "Untitled"),
+                        artist = user?.optString("name")?.takeIf { !it.isNullOrBlank() && it != "null" } ?: "Independent artist",
+                        durationSeconds = item.optInt("duration", 0),
+                        artworkUrl = image,
+                        streamUrl = "$BASE/tracks/$id/stream?app_name=$APP_NAME",
+                        source = "Audius"
+                    ))
                 }
             }
         } finally {
