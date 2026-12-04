@@ -10,7 +10,7 @@ object InternetArchiveRepository {
  private const val METADATA="https://archive.org/metadata/"
  suspend fun search(query:String,page:Int=1):CatalogPage=withContext(Dispatchers.IO){
   val terms=if(query.isBlank()) "mediatype:audio" else "mediatype:audio AND (${query.trim()})"
-  val uri=Uri.parse(SEARCH).buildUpon().appendQueryParameter("q",terms).appendQueryParameter("fl[]","identifier").appendQueryParameter("fl[]","title").appendQueryParameter("fl[]","creator").appendQueryParameter("rows","30").appendQueryParameter("page",page.toString()).appendQueryParameter("output","json").build().toString()
+  val uri=Uri.parse(SEARCH).buildUpon().appendQueryParameter("q",terms).appendQueryParameter("fl[]","identifier").appendQueryParameter("fl[]","title").appendQueryParameter("fl[]","creator").appendQueryParameter("rows","10").appendQueryParameter("page",page.toString()).appendQueryParameter("output","json").build().toString()
   val json=request(uri);val docs=json.optJSONObject("response")?.optJSONArray("docs")
   val tracks=buildList {
    for(i in 0 until (docs?.length()?:0)){
@@ -19,9 +19,14 @@ object InternetArchiveRepository {
     add(OnlineTrack(id="archive:$id",title=item.optString("title",id),artist=item.optString("creator","Internet Archive").let{if(it.startsWith("["))"Internet Archive" else it},durationSeconds=stream.second,artworkUrl="https://archive.org/services/img/$id",streamUrl=stream.first,source="Internet Archive"))
    }
   }
-  CatalogPage(tracks,page+1,(docs?.length()?:0)==30)
+  CatalogPage(tracks,page+1,(docs?.length()?:0)==10)
  }
  suspend fun resolve(identifier:String):String=withContext(Dispatchers.IO){playableFile(identifier).first}
+ suspend fun getTrack(identifier:String):OnlineTrack=withContext(Dispatchers.IO){
+  val json=request("$METADATA${Uri.encode(identifier)}");val meta=json.optJSONObject("metadata")?:JSONObject()
+  val stream=playableFile(identifier)
+  OnlineTrack(id="archive:$identifier",title=meta.optString("title",identifier),artist=meta.optString("creator","Internet Archive"),durationSeconds=stream.second,artworkUrl="https://archive.org/services/img/$identifier",streamUrl=stream.first,source="Internet Archive")
+ }
  private fun playableFile(identifier:String):Pair<String,Int>{
   val json=request("$METADATA${Uri.encode(identifier)}");val files=json.optJSONArray("files")?:throw IllegalStateException("No files")
   val candidates=(0 until files.length()).mapNotNull{files.optJSONObject(it)}.filter{f->
