@@ -12,8 +12,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("String", "JAMENDO_CLIENT_ID", "\"${(System.getenv("JAMENDO_CLIENT_ID") ?: "").replace("\\", "\\\\").replace("\"", "\\\"")}\"")
-        buildConfigField("String", "GIT_SHA", "\"${(System.getenv("GITHUB_SHA") ?: "local").take(7)}\"")
+        val jamendoClientId = (System.getenv("JAMENDO_CLIENT_ID") ?: "").replace("\"", "")
+        val gitSha = (System.getenv("GITHUB_SHA") ?: "local").take(7)
+        buildConfigField("String", "JAMENDO_CLIENT_ID", "\"$jamendoClientId\"")
+        buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
     }
     signingConfigs {
         create("release") {
