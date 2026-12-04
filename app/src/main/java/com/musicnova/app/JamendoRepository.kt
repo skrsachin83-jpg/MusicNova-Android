@@ -19,6 +19,29 @@ object JamendoRepository {
         return requestTracks("/tracks/", query, offset)
     }
 
+    suspend fun resolveStream(trackId: String): String = withContext(Dispatchers.IO) {
+        val clientId = BuildConfig.JAMENDO_CLIENT_ID.trim()
+        require(clientId.isNotEmpty()) { "Jamendo client ID is not configured" }
+        val uri = Uri.parse("$ENDPOINT/tracks/").buildUpon()
+            .appendQueryParameter("client_id", clientId)
+            .appendQueryParameter("format", "json")
+            .appendQueryParameter("id", trackId)
+            .appendQueryParameter("audioformat", "mp32")
+            .build().toString()
+        val connection = (URL(uri).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "MusicNova-Android/1.0")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Jamendo returned HTTP $code")
+            val results = JSONObject(connection.inputStream.bufferedReader().use { it.readText() }).optJSONArray("results")
+            results?.optJSONObject(0)?.optString("audio")?.takeIf { it.startsWith("https://") }
+                ?: throw IllegalStateException("Jamendo stream is unavailable")
+        } finally { connection.disconnect() }
+    }
+
     private suspend fun requestTracks(path: String, query: String?, offset: Int): CatalogPage = withContext(Dispatchers.IO) {
         val clientId = BuildConfig.JAMENDO_CLIENT_ID.trim()
         if (clientId.isEmpty()) return@withContext CatalogPage(emptyList(), offset, false)
