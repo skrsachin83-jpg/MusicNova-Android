@@ -2,7 +2,6 @@ package com.musicnova.app
 
 import android.content.ComponentName
 import android.content.Intent
-import android.provider.Settings
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
@@ -114,7 +113,6 @@ private fun MusicNovaApp(player: MediaController?) {
     val companionTrack by CompanionPlaybackState.track.collectAsState()
     var companionPosition by remember { mutableLongStateOf(0L) }
     var companionLyrics by remember { mutableStateOf<LyricsResult?>(null) }
-    var companionEnabled by remember { mutableStateOf(CompanionPlaybackState.isListenerEnabled(context)) }
     var albumPalette by remember { mutableStateOf(AlbumPalette.Default) }
     val animatedPalette = AlbumPalette(
         dominant = animateColorAsState(albumPalette.dominant, animationSpec = tween(700), label = "album-dominant").value,
@@ -241,12 +239,6 @@ private fun MusicNovaApp(player: MediaController?) {
     }
 
     LaunchedEffect(Unit) { loadMusic() }
-    LaunchedEffect(selectedTab) {
-        if (selectedTab == 4) while (true) {
-            companionEnabled = CompanionPlaybackState.isListenerEnabled(context)
-            delay(1000L)
-        }
-    }
     LaunchedEffect(companionTrack?.sessionId, companionTrack?.title, companionTrack?.artist, companionTrack?.durationMs) {
         val t = companionTrack
         if (t == null) {
@@ -392,9 +384,7 @@ private fun MusicNovaApp(player: MediaController?) {
                     onOpenPlatform = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
                 )
                 selectedTab == 4 -> MusicNovaSettingsScreen(
-                    companionEnabled = companionEnabled,
                     onBack = { selectedTab = 0 },
-                    onEnableCompanion = { runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } },
                     onSetWallpaper = {
                         val wallpaperIntent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
                             .putExtra(
