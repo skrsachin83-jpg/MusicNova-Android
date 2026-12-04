@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Artwork(url: String?, modifier: Modifier = Modifier) {
+fun Artwork(url: String?, modifier: Modifier = Modifier) {
     Box(
         modifier.clip(RoundedCornerShape(14.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF25202B), MusicNovaColors.Accent))),
@@ -111,9 +111,6 @@ private fun MusicNovaApp(player: MediaController?) {
     var liked by remember { mutableStateOf(false) }
     var lyrics by remember { mutableStateOf<LyricsResult?>(null) }
     var lyricsLoading by remember { mutableStateOf(false) }
-    val companionTrack by CompanionPlaybackState.track.collectAsState()
-    var companionPosition by remember { mutableLongStateOf(0L) }
-    var companionLyrics by remember { mutableStateOf<LyricsResult?>(null) }
     var albumPalette by remember { mutableStateOf(AlbumPalette.Default) }
     val animatedPalette = AlbumPalette(
         dominant = animateColorAsState(albumPalette.dominant, animationSpec = tween(700), label = "album-dominant").value,
@@ -240,27 +237,6 @@ private fun MusicNovaApp(player: MediaController?) {
     }
 
     LaunchedEffect(Unit) { loadMusic() }
-    LaunchedEffect(companionTrack?.sessionId, companionTrack?.title, companionTrack?.artist, companionTrack?.durationMs) {
-        val t = companionTrack
-        if (t == null) {
-            companionLyrics = null
-        } else {
-            title = t.title
-            artist = t.artist
-            artworkUrl = t.artworkUri
-            companionLyrics = runCatching {
-                LyricsRepository.load(context, t.title, t.artist, t.durationMs)
-            }.getOrElse { LyricsResult(emptyList()) }
-        }
-    }
-    LaunchedEffect(companionTrack?.sessionId) {
-        while (true) {
-            val active = CompanionPlaybackState.track.value ?: break
-            companionPosition = CompanionPlaybackState.estimatedPositionMs(active)
-            delay(100L)
-        }
-    }
-
     LaunchedEffect(player) {
         while (true) {
             player?.let { p ->
@@ -322,22 +298,6 @@ private fun MusicNovaApp(player: MediaController?) {
     )) {
         Surface(Modifier.fillMaxSize(), color = MusicNovaColors.Background) {
             when {
-                companionTrack != null && fullPlayer && lyricsScreen -> SyncedLyricsScreen(
-                    title = companionTrack!!.title, artist = companionTrack!!.artist,
-                    lyrics = companionLyrics, positionMs = companionPosition,
-                    highlightColor = animatedPalette.vibrant, onBack = { lyricsScreen = false }
-                )
-                companionTrack != null && fullPlayer -> NowPlayingScreen(
-                    title = companionTrack!!.title, artist = companionTrack!!.artist,
-                    artworkUrl = companionTrack!!.artworkUri, palette = animatedPalette,
-                    positionMs = companionPosition, durationMs = companionTrack!!.durationMs,
-                    isPlaying = companionTrack!!.isPlaying, isLiked = false,
-                    shuffleEnabled = false, repeatEnabled = false, lyrics = companionLyrics,
-                    onLike = {}, onSeek = {}, onShuffle = {}, onPrevious = {}, onPlayPause = {},
-                    onNext = {}, onRepeat = {}, onLyrics = { lyricsScreen = true },
-                    onBack = { fullPlayer = false }, companionMode = true,
-                    onLockScreenLyrics = { runCatching { context.startActivity(Intent(context, LockScreenLyricsActivity::class.java)) } }
-                )
                 lyricsScreen -> SyncedLyricsScreen(
                     title = title, artist = artist, lyrics = lyrics, positionMs = position,
                     highlightColor = animatedPalette.vibrant, onBack = { lyricsScreen = false }
@@ -362,6 +322,13 @@ private fun MusicNovaApp(player: MediaController?) {
                     onLyrics = { lyricsScreen = true },
                     onBack = { fullPlayer = false }
                 )
+                selectedTab == 1 -> MusicSearchScreen(
+                    query = query, onQueryChange = { query = it }, selectedGenre = selectedGenre,
+                    onGenre = { genre -> selectedGenre = genre; query = genre; loadMusic(genre) },
+                    tracks = tracks, loading = loading, error = error,
+                    onSearch = { loadMusic(query) }, onPlay = ::playTrack,
+                    selectedTab = selectedTab, onTab = { selectedTab = it }
+                )
                 selectedTab == 2 -> LocalMusicLibraryScreen(
                     permissionGranted = localPermissionGranted,
                     tracks = localTracks,
@@ -380,12 +347,9 @@ private fun MusicNovaApp(player: MediaController?) {
                     onShuffleAll = { queue -> playLocalQueue(queue, 0, shuffle = true) },
                     onNavigate = { selectedTab = it }
                 )
-                selectedTab == 3 -> PlatformDirectory(
-                    query = query, onQueryChange = { query = it }, onNavigate = { selectedTab = it },
-                    onOpenPlatform = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-                )
-                selectedTab == 4 -> MusicNovaSettingsScreen(
+                selectedTab == 3 -> MusicNovaSettingsScreen(
                     onBack = { selectedTab = 0 },
+                    buildInfo = "Build: " + BuildConfig.VERSION_NAME + " (" + BuildConfig.GIT_SHA + ")",
                     onSetWallpaper = {
                         val wallpaperIntent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
                             .putExtra(
@@ -399,13 +363,11 @@ private fun MusicNovaApp(player: MediaController?) {
                     tracks = tracks, query = query, selectedGenre = selectedGenre, loading = loading, error = error,
                     player = player, title = title, artist = artist, artworkUrl = artworkUrl, playing = playing,
                     selectedTab = selectedTab, onQueryChange = { query = it }, onSearch = { loadMusic(query) },
-                    onGenre = { label, term -> selectedGenre = label; query = term; loadMusic(term.ifBlank { null }) },
+                    onGenre = { label, term -> selectedGenre = label; query = term; selectedTab = 1; loadMusic(term.ifBlank { null }) },
                     onExplore = { query = ""; selectedGenre = "For You"; loadMusic() },
                     onPlay = ::playTrack, onTab = { selectedTab = it },
                     onOpenPlayer = { fullPlayer = true },
                     onTogglePlay = { if (playing) player?.pause() else player?.play() },
-                    companionTrack = companionTrack,
-                    onOpenCompanion = { fullPlayer = true }
                 )
             }
         }
@@ -419,7 +381,6 @@ private fun HomeScreen(
     selectedTab: Int, onQueryChange: (String) -> Unit, onSearch: () -> Unit,
     onGenre: (String, String) -> Unit, onExplore: () -> Unit, onPlay: (Int) -> Unit,
     onTab: (Int) -> Unit, onOpenPlayer: () -> Unit, onTogglePlay: () -> Unit,
-    companionTrack: CompanionTrack? = null, onOpenCompanion: () -> Unit = {}
 ) {
     val categories = listOf(
         "For You" to "", "Hindi" to "Hindi", "Bollywood" to "Bollywood", "Punjabi" to "Punjabi",
