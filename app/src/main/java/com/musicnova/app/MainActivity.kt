@@ -278,7 +278,7 @@ private fun MusicNovaApp(player: MediaController?) {
         val track = tracks.firstOrNull { it.id == currentMediaId } ?: return@LaunchedEffect
         val source = track.id.substringBefore(":")
         val sourceId = track.id.substringAfter(":")
-        libraryDao.addRecent(RecentlyPlayedEntity(source, sourceId, track.title, track.artist, track.artworkUrl, track.durationSeconds))
+        libraryDao.addRecent(RecentlyPlayedEntity(source = source, sourceId = sourceId, title = track.title, artist = track.artist, artworkUrl = track.artworkUrl, durationSeconds = track.durationSeconds))
         libraryDao.trimRecent()
     }
 
