@@ -89,7 +89,7 @@ fun MusicSearchScreen(
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                                 Button(onClick = onLoadMore, enabled = !loadingMore, colors = ButtonDefaults.buttonColors(containerColor = MusicNovaColors.Accent)) {
                                     if (loadingMore) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MusicNovaColors.Background)
-                                    else Text("Load 150 more tracks", color = MusicNovaColors.Background)
+                                    else Text("Load more (up to 150)", color = MusicNovaColors.Background)
                                 }
                             }
                         }
