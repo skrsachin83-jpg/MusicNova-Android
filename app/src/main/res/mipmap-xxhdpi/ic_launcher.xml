@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp" android:height="48dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="@color/musicnova_icon_gold"
-        android:pathData="M58,22 L58,62 C53,59 47,59 41,62 C32,66 29,74 33,80 C37,86 46,87 53,83 C60,80 64,74 64,67 L64,39 L77,35 L77,59 C72,56 66,57 61,60 C52,65 49,73 53,79 C57,85 66,86 73,82 C80,78 84,72 84,65 L84,22 Z"/>
-    <path android:fillColor="@color/musicnova_icon_gold"
-        android:pathData="M78,19 L82,25 L89,26 L84,31 L85,38 L78,34 L71,38 L72,31 L67,26 L74,25 Z"/>
-</vector>
