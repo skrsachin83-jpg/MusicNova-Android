@@ -89,6 +89,11 @@ private fun MusicNovaApp(player: MediaController?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
+    var audiusOffset by remember { mutableIntStateOf(0) }
+    var jamendoOffset by remember { mutableIntStateOf(0) }
+    var catalogQuery by remember { mutableStateOf<String?>(null) }
+    var hasMoreCatalog by remember { mutableStateOf(true) }
+    var loadingMore by remember { mutableStateOf(false) }
     var localTracks by remember { mutableStateOf<List<LocalTrack>>(emptyList()) }
     var localPermissionGranted by remember { mutableStateOf(LocalMusicRepository.hasAudioPermission(context)) }
     var localLoading by remember { mutableStateOf(false) }
@@ -185,22 +190,59 @@ private fun MusicNovaApp(player: MediaController?) {
     fun loadMusic(search: String? = null) {
         scope.launch {
             loading = true
+            loadingMore = false
             error = null
+            catalogQuery = search?.takeIf { it.isNotBlank() }
+            audiusOffset = 0
+            jamendoOffset = 0
+            hasMoreCatalog = true
             try {
                 val audius = runCatching {
-                    if (search.isNullOrBlank()) AudiusRepository.trending() else AudiusRepository.search(search)
+                    if (catalogQuery == null) AudiusRepository.trending(0) else AudiusRepository.search(catalogQuery!!, 0)
                 }
-                val jamendo = if (search.isNullOrBlank()) Result.success(emptyList()) else
-                    runCatching { JamendoRepository.search(search) }
-                tracks = (audius.getOrDefault(emptyList()) + jamendo.getOrDefault(emptyList()))
-                    .distinctBy { it.id }
+                val jamendo = runCatching {
+                    if (catalogQuery == null) JamendoRepository.trending(0) else JamendoRepository.search(catalogQuery!!, 0)
+                }
+                val a = audius.getOrNull()
+                val j = jamendo.getOrNull()
+                tracks = ((a?.tracks ?: emptyList()) + (j?.tracks ?: emptyList())).distinctBy { it.id }
+                audiusOffset = a?.nextOffset ?: 0
+                jamendoOffset = j?.nextOffset ?: 0
+                hasMoreCatalog = (a?.hasMore == true) || (j?.hasMore == true)
                 if (tracks.isEmpty()) {
                     error = if (audius.isFailure && jamendo.isFailure)
                         "Music catalog is temporarily unavailable. Check your internet and try again."
-                    else if (!search.isNullOrBlank()) "Is category me abhi kam gaane hain"
+                    else if (catalogQuery != null) "Is category me abhi gaane nahi mile"
                     else "No playable tracks found."
                 }
             } finally { loading = false }
+        }
+    }
+
+    fun loadMoreMusic() {
+        if (loading || loadingMore || !hasMoreCatalog) return
+        scope.launch {
+            loadingMore = true
+            try {
+                val audius = runCatching {
+                    if (catalogQuery == null) AudiusRepository.trending(audiusOffset)
+                    else AudiusRepository.search(catalogQuery!!, audiusOffset)
+                }
+                val jamendo = runCatching {
+                    if (catalogQuery == null) JamendoRepository.trending(jamendoOffset)
+                    else JamendoRepository.search(catalogQuery!!, jamendoOffset)
+                }
+                val a = audius.getOrNull()
+                val j = jamendo.getOrNull()
+                val next = (a?.tracks ?: emptyList()) + (j?.tracks ?: emptyList())
+                tracks = (tracks + next).distinctBy { it.id }
+                if (a != null) audiusOffset = a.nextOffset
+                if (j != null) jamendoOffset = j.nextOffset
+                hasMoreCatalog = (a?.hasMore == true) || (j?.hasMore == true)
+                if (next.isEmpty() && a == null && j == null) {
+                    error = "More music could not be loaded. Check your connection and try again."
+                }
+            } finally { loadingMore = false }
         }
     }
 
@@ -337,6 +379,8 @@ private fun MusicNovaApp(player: MediaController?) {
                     query = query, onQueryChange = { query = it }, selectedGenre = selectedGenre,
                     onGenre = { genre -> selectedGenre = genre; query = genre; loadMusic(genre) },
                     tracks = tracks, loading = loading, error = error,
+                    loadingMore = loadingMore, hasMore = hasMoreCatalog,
+                    onLoadMore = ::loadMoreMusic,
                     onSearch = { loadMusic(query) }, onPlay = ::playTrack,
                     selectedTab = selectedTab, onTab = { selectedTab = it }
                 )
@@ -375,6 +419,7 @@ private fun MusicNovaApp(player: MediaController?) {
                     tracks = tracks, query = query, selectedGenre = selectedGenre, loading = loading, error = error,
                     player = player, title = title, artist = artist, artworkUrl = artworkUrl, playing = playing,
                     selectedTab = selectedTab, onQueryChange = { query = it }, onSearch = { loadMusic(query) },
+                    loadingMore = loadingMore, hasMore = hasMoreCatalog, onLoadMore = ::loadMoreMusic,
                     onGenre = { label, term -> selectedGenre = label; query = term; selectedTab = 1; loadMusic(term.ifBlank { null }) },
                     onExplore = { query = ""; selectedGenre = "For You"; loadMusic() },
                     onPlay = ::playTrack, onTab = { selectedTab = it },
@@ -391,6 +436,7 @@ private fun HomeScreen(
     tracks: List<OnlineTrack>, query: String, selectedGenre: String, loading: Boolean, error: String?,
     player: MediaController?, title: String, artist: String, artworkUrl: String?, playing: Boolean,
     selectedTab: Int, onQueryChange: (String) -> Unit, onSearch: () -> Unit,
+    loadingMore: Boolean, hasMore: Boolean, onLoadMore: () -> Unit,
     onGenre: (String, String) -> Unit, onExplore: () -> Unit, onPlay: (Int) -> Unit,
     onTab: (Int) -> Unit, onOpenPlayer: () -> Unit, onTogglePlay: () -> Unit,
 ) {
@@ -463,6 +509,16 @@ private fun HomeScreen(
                         }
                         Text(formatDuration(track.durationSeconds * 1000L), color = MusicNovaColors.SecondaryText, fontSize = 11.sp)
                         IconButton(onClick = { onPlay(index) }) { Icon(Icons.Default.PlayCircle, "Play", tint = MusicNovaColors.Accent, modifier = Modifier.size(30.dp)) }
+                    }
+                }
+                item {
+                    if (hasMore || loadingMore) {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            Button(onClick = onLoadMore, enabled = !loadingMore, colors = ButtonDefaults.buttonColors(containerColor = MusicNovaColors.Accent)) {
+                                if (loadingMore) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MusicNovaColors.Background)
+                                else Text("Load 150 more tracks", color = MusicNovaColors.Background)
+                            }
+                        }
                     }
                 }
             }
