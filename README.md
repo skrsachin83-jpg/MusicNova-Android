@@ -43,3 +43,24 @@ Online music discovery and streaming app for Android. Package: `com.musicnova.ap
 - Both integrations use documented offset pagination. The app deduplicates by source-qualified track ID and keeps the existing list while appending the next page.
 - Audius results are filtered for streamability and gated tracks are excluded. Jamendo playback remains subject to its API terms and each track's licence.
 - This is metadata discovery plus provider-authorized streaming, not a bulk MP3 downloader or a permanent mirror of either provider's catalogue. The visible in-memory list is not a promise that every track remains available indefinitely.
+
+
+## Library, playlists and queue
+- The device library uses Android MediaStore and the platform audio permission: `READ_MEDIA_AUDIO` on Android 13+, or `READ_EXTERNAL_STORAGE` on Android 12L and earlier.
+- Songs, Artists, Albums and Folders views, search, Shuffle all and lazy list rendering are supported. A MediaStore ContentObserver triggers a debounced rescan when audio changes. The query and metadata work run on an IO dispatcher; embedded-art extraction is not performed for every row so large libraries avoid synchronous per-track decoding.
+- Room stores playlist definitions, track references, favorites and a capped Recently Played history (latest 100). Playlist tracks store provider/source identifiers and local content URIs plus display metadata only; MusicNova does not copy or store audio bytes.
+- Create, rename and delete playlists. The current Audius, Jamendo or local track can be added from Now Playing; tracks can be removed from a playlist.
+- Favorites are shown in Library → Collections. The existing SharedPreferences like state is retained for compatibility; newly liked tracks are also indexed in Room for the Favorites list.
+- Recently Played is ordered by last play time and pruned to 100 unique source-qualified tracks.
+- Up Next shows the active Media3 queue and supports play, remove and move up/down. The queue remains in the existing MediaSessionService player.
+
+## Playback resilience
+- MediaSessionService configures media audio focus, handles becoming-noisy events and keeps the Media3 session available for notification and lock-screen controls.
+- When an Audius or Jamendo stream fails, the service makes one source-specific URL refresh attempt using the provider API. If refresh fails, it skips to the next queued item; local file failures also skip rather than attempting network resolution.
+- If the connection or provider is unavailable, playback may stop after queued tracks fail. The app shows a connection/unavailable message; it does not promise offline playback for online sources.
+
+## Library privacy and limits
+- MediaStore metadata and local content URIs remain on device. No audio files are uploaded, copied into the app database, downloaded from Audius/Jamendo, or re-hosted.
+- Playlists and favorites are local to this app installation; cloud sync/account backup is not included.
+- MediaStore notifications are debounced. Very large libraries still require a metadata scan after a change, but lists use lazy rendering and group aggregates are memoized.
+- Audius and Jamendo availability and stream URLs are controlled by their services. An expired or unavailable stream may be skipped. Jamendo API access and each track's licence remain subject to Jamendo's terms; no third-party catalogs, scrapers, yt-dlp, DRM bypass or ad bypass are used.

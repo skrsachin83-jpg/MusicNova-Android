@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
 private enum class LibraryTab(val label: String) {
-    SONGS("Songs"), ALBUMS("Albums"), ARTISTS("Artists"), FOLDERS("Folders")
+    SONGS("Songs"), ALBUMS("Albums"), ARTISTS("Artists"), FOLDERS("Folders"), COLLECTIONS("Collections")
 }
 
 @Composable
@@ -35,6 +35,18 @@ fun LocalMusicLibraryScreen(
     onRefresh: () -> Unit,
     onPlayQueue: (List<LocalTrack>, Int) -> Unit,
     onShuffleAll: (List<LocalTrack>) -> Unit,
+    favorites: List<FavoriteEntity>,
+    recentlyPlayed: List<RecentlyPlayedEntity>,
+    playlists: List<PlaylistEntity>,
+    selectedPlaylistId: Long?,
+    playlistTracks: List<PlaylistTrackEntity>,
+    onSelectPlaylist: (Long?) -> Unit,
+    onCreatePlaylist: (String) -> Unit,
+    onRenamePlaylist: (PlaylistEntity, String) -> Unit,
+    onDeletePlaylist: (Long) -> Unit,
+    onRemovePlaylistTrack: (Long) -> Unit,
+    onRemoveFavorite: (String) -> Unit,
+    onPlayLibraryItem: (LibraryItem) -> Unit,
     onNavigate: (Int) -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(LibraryTab.SONGS) }
@@ -55,7 +67,7 @@ fun LocalMusicLibraryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Your library", color = MusicNovaColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text(if (selectedTab == LibraryTab.COLLECTIONS) "Your library" else "Your library", color = MusicNovaColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Text("Music stored on this device", color = MusicNovaColors.SecondaryText, fontSize = 12.sp)
             }
             IconButton(onClick = onRefresh, enabled = permissionGranted && !loading) {
@@ -63,7 +75,37 @@ fun LocalMusicLibraryScreen(
             }
         }
 
-        if (!permissionGranted) {
+            ScrollableTabRow(
+                selectedTabIndex = LibraryTab.entries.indexOf(selectedTab),
+                containerColor = MusicNovaColors.Background,
+                contentColor = MusicNovaColors.Accent,
+                edgePadding = 12.dp
+            ) {
+                LibraryTab.entries.forEach { tab ->
+                    Tab(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab; groupFilter = null },
+                        text = { Text(tab.label) }
+                    )
+                }
+            }
+
+        if (selectedTab == LibraryTab.COLLECTIONS) {
+            PlaylistLibraryScreen(
+                favorites = favorites,
+                recentlyPlayed = recentlyPlayed,
+                playlists = playlists,
+                selectedPlaylistId = selectedPlaylistId,
+                playlistTracks = playlistTracks,
+                onSelectPlaylist = onSelectPlaylist,
+                onCreatePlaylist = onCreatePlaylist,
+                onRenamePlaylist = onRenamePlaylist,
+                onDeletePlaylist = onDeletePlaylist,
+                onRemovePlaylistTrack = onRemovePlaylistTrack,
+                onRemoveFavorite = onRemoveFavorite,
+                onPlay = onPlayLibraryItem
+            )
+        } else if (!permissionGranted) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 PermissionRationale(onRequestPermission, onOpenAppSettings)
             }
@@ -93,20 +135,6 @@ fun LocalMusicLibraryScreen(
                 Spacer(Modifier.width(8.dp))
                 Text("Shuffle all")
             }
-            ScrollableTabRow(
-                selectedTabIndex = LibraryTab.entries.indexOf(selectedTab),
-                containerColor = MusicNovaColors.Background,
-                contentColor = MusicNovaColors.Accent,
-                edgePadding = 12.dp
-            ) {
-                LibraryTab.entries.forEach { tab ->
-                    Tab(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab; groupFilter = null },
-                        text = { Text(tab.label) }
-                    )
-                }
-            }
             if (loading) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = MusicNovaColors.Accent)
@@ -134,7 +162,7 @@ fun LocalMusicLibraryScreen(
                         }
                     }
                     LibraryTab.ALBUMS -> {
-                        val groups = filtered.groupBy { it.album to it.artist }.toList().sortedBy { it.first.first.lowercase() }
+                        val groups = remember(filtered) { filtered.groupBy { it.album to it.artist }.toList().sortedBy { it.first.first.lowercase() } }
                         LazyColumn(Modifier.weight(1f)) {
                             items(groups, key = { it.first.first + it.first.second }) { (key, songs) ->
                                 GroupRow(key.first, key.second, songs.size, songs.firstOrNull()?.artworkUri?.toString()) {
@@ -145,7 +173,7 @@ fun LocalMusicLibraryScreen(
                         }
                     }
                     LibraryTab.ARTISTS -> {
-                        val groups = filtered.groupBy { it.artist }.toList().sortedBy { it.first.lowercase() }
+                        val groups = remember(filtered) { filtered.groupBy { it.artist }.toList().sortedBy { it.first.lowercase() } }
                         LazyColumn(Modifier.weight(1f)) {
                             items(groups, key = { it.first }) { (artist, songs) ->
                                 GroupRow(artist, "Artist", songs.size, songs.firstOrNull()?.artworkUri?.toString()) {
@@ -156,7 +184,7 @@ fun LocalMusicLibraryScreen(
                         }
                     }
                     LibraryTab.FOLDERS -> {
-                        val groups = filtered.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() }
+                        val groups = remember(filtered) { filtered.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() } }
                         LazyColumn(Modifier.weight(1f)) {
                             items(groups, key = { it.first }) { (folder, songs) ->
                                 GroupRow(folder, "Folder", songs.size, songs.firstOrNull()?.artworkUri?.toString()) {
@@ -166,6 +194,7 @@ fun LocalMusicLibraryScreen(
                             }
                         }
                     }
+                    LibraryTab.COLLECTIONS -> Unit
                 }
             }
         }

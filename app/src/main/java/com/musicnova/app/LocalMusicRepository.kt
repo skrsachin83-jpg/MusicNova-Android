@@ -4,14 +4,12 @@ import android.Manifest
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 
 data class LocalTrack(
     val id: Long,
@@ -62,7 +60,6 @@ object LocalMusicRepository {
                 val id = cursor.getLong(idCol)
                 val albumId = cursor.getLong(albumIdCol)
                 val contentUri = ContentUris.withAppendedId(collection, id)
-                val embedded = extractEmbeddedArtwork(context, contentUri, id)
                 val mediaStoreArt = if (albumId > 0L) {
                     ContentUris.withAppendedId(
                         Uri.parse("content://media/external/audio/albumart"), albumId
@@ -78,27 +75,11 @@ object LocalMusicRepository {
                     durationMs = cursor.getLong(durationCol).coerceAtLeast(0L),
                     albumId = albumId,
                     folder = File(path).parentFile?.name?.takeIf { it.isNotBlank() } ?: "Music",
-                    artworkUri = embedded ?: mediaStoreArt
+                    artworkUri = mediaStoreArt
                 )
             }
         }
         tracks
     }
 
-    private fun extractEmbeddedArtwork(context: Context, uri: Uri, id: Long): Uri? {
-        val cacheDir = File(context.cacheDir, "local_embedded_art").apply { mkdirs() }
-        val cached = File(cacheDir, "$id.jpg")
-        if (cached.exists() && cached.length() > 0L) return Uri.fromFile(cached)
-        val retriever = MediaMetadataRetriever()
-        return try {
-            retriever.setDataSource(context, uri)
-            val bytes = retriever.embeddedPicture ?: return null
-            FileOutputStream(cached).use { it.write(bytes) }
-            Uri.fromFile(cached)
-        } catch (_: Exception) {
-            null
-        } finally {
-            runCatching { retriever.release() }
-        }
-    }
 }

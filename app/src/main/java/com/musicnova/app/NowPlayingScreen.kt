@@ -16,6 +16,8 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -56,6 +58,9 @@ fun NowPlayingScreen(
     onNext: () -> Unit,
     onRepeat: () -> Unit,
     onLyrics: () -> Unit,
+    onQueue: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    playbackMessage: String? = null,
     onBack: () -> Unit,
     companionMode: Boolean = false,
     onLockScreenLyrics: (() -> Unit)? = null
@@ -73,6 +78,10 @@ fun NowPlayingScreen(
             }
             Text(if (companionMode) "COMPANION MODE" else "NOW PLAYING", color = MusicNovaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Spacer(Modifier.weight(1f))
+            if (!companionMode) {
+                IconButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, "Up next", tint = MusicNovaColors.Accent) }
+                IconButton(onClick = onAddToPlaylist) { Icon(Icons.Default.PlaylistAdd, "Add to playlist", tint = MusicNovaColors.Accent) }
+            }
         }
         Spacer(Modifier.height(14.dp))
         Box(
@@ -102,6 +111,9 @@ fun NowPlayingScreen(
             if (!companionMode) IconButton(onClick = onLike) {
                 Icon(if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like", tint = if (isLiked) accent else MusicNovaColors.SecondaryText)
             }
+        }
+        if (!playbackMessage.isNullOrBlank()) {
+            Text(playbackMessage, color = MusicNovaColors.Accent, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
         }
         if (companionMode) {
             androidx.compose.material3.LinearProgressIndicator(

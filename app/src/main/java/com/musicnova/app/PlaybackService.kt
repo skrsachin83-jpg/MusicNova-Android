@@ -2,6 +2,8 @@ package com.musicnova.app
 
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -27,14 +29,54 @@ class PlaybackService : MediaSessionService() {
     private var lyricsTrackId: String? = null
     private var activeTrackId: String? = null
     private var trackLoadJob: Job? = null
+    private val retryAttempted = mutableSetOf<String>()
 
     override fun onCreate() {
         super.onCreate()
-        player = ExoPlayer.Builder(this).build()
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
         mediaSession = MediaSession.Builder(this, player).build()
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishCurrentTrack()
             override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) = publishCurrentTrack()
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                val failedItem = player.currentMediaItem ?: return
+                val mediaId = failedItem.mediaId
+                serviceScope.launch {
+                    if (retryAttempted.add(mediaId)) {
+                        val refreshedUri = runCatching {
+                            when {
+                                mediaId.startsWith("audius:") -> AudiusRepository.streamUrl(mediaId.removePrefix("audius:"))
+                                mediaId.startsWith("jamendo:") -> JamendoRepository.streamUrl(mediaId.removePrefix("jamendo:"))
+                                else -> null
+                            }
+                        }.getOrNull()
+                        if (!refreshedUri.isNullOrBlank() && player.currentMediaItem?.mediaId == mediaId) {
+                            val index = player.currentMediaItemIndex
+                            player.replaceMediaItem(index, failedItem.buildUpon().setUri(refreshedUri).build())
+                            player.seekToDefaultPosition(index)
+                            player.prepare()
+                            player.play()
+                            return@launch
+                        }
+                    }
+                    if (player.hasNextMediaItem()) {
+                        player.seekToNextMediaItem()
+                        player.prepare()
+                        player.play()
+                    } else {
+                        player.pause()
+                    }
+                }
+            }
         })
         serviceScope.launch {
             while (isActive) {

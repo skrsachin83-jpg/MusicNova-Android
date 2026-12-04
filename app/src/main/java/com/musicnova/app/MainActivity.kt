@@ -1,11 +1,15 @@
 package com.musicnova.app
 
 import android.content.ComponentName
+import android.content.ContentObserver
 import android.content.Intent
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.provider.Settings
+import android.provider.MediaStore
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.animateColorAsState
@@ -49,6 +53,7 @@ import androidx.palette.graphics.Palette
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -88,6 +93,17 @@ fun Artwork(url: String?, modifier: Modifier = Modifier) {
 private fun MusicNovaApp(player: MediaController?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val database = remember { MusicLibraryDatabase.get(context) }
+    val dao = remember { database.musicLibraryDao() }
+    val favorites by dao.observeFavorites().collectAsState(initial = emptyList())
+    val recentlyPlayed by dao.observeRecentlyPlayed().collectAsState(initial = emptyList())
+    val playlists by dao.observePlaylists().collectAsState(initial = emptyList())
+    var selectedPlaylistId by remember { mutableStateOf<Long?>(null) }
+    val playlistTracksFlow = remember(selectedPlaylistId) { selectedPlaylistId?.let { dao.observePlaylistTracks(it) } ?: flowOf(emptyList<PlaylistTrackEntity>()) }
+    val playlistTracks by playlistTracksFlow.collectAsState(initial = emptyList())
+    var showQueueSheet by remember { mutableStateOf(false) }
+    var showPlaylistPicker by remember { mutableStateOf(false) }
+    var playbackMessage by remember { mutableStateOf<String?>(null) }
     var tracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
     var audiusOffset by remember { mutableIntStateOf(0) }
     var jamendoOffset by remember { mutableIntStateOf(0) }
@@ -171,6 +187,7 @@ private fun MusicNovaApp(player: MediaController?) {
         activePlayer.setMediaItems(items, startIndex.coerceIn(items.indices), 0L)
         activePlayer.prepare()
         activePlayer.play()
+        playbackMessage = null
         val selected = queue[startIndex.coerceIn(queue.indices)]
         title = selected.title
         artist = selected.artist
@@ -186,6 +203,22 @@ private fun MusicNovaApp(player: MediaController?) {
 
     LaunchedEffect(selectedTab, localPermissionGranted) {
         if (selectedTab == 2 && localPermissionGranted && localTracks.isEmpty()) refreshLocalLibrary()
+    }
+
+    DisposableEffect(localPermissionGranted) {
+        if (!localPermissionGranted) return@DisposableEffect onDispose { }
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            private var refreshJob: kotlinx.coroutines.Job? = null
+            override fun onChange(selfChange: Boolean) {
+                refreshJob?.cancel()
+                refreshJob = scope.launch {
+                    delay(450L)
+                    refreshLocalLibrary()
+                }
+            }
+        }
+        context.contentResolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, observer)
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
     }
 
     fun loadMusic(search: String? = null) {
@@ -266,16 +299,60 @@ private fun MusicNovaApp(player: MediaController?) {
         }
     }
 
+    fun currentLibraryItem(): LibraryItem? {
+        val item = player?.currentMediaItem ?: return null
+        val id = item.mediaId
+        val uri = item.localConfiguration?.uri?.toString()
+        val source = when { id.startsWith("audius:") -> "Audius"; id.startsWith("jamendo:") -> "Jamendo"; else -> "Local" }
+        val sourceId = when { id.startsWith("audius:") -> id.removePrefix("audius:"); id.startsWith("jamendo:") -> id.removePrefix("jamendo:"); else -> uri ?: id.removePrefix("local:") }
+        val key = source + ":" + sourceId
+        val metadata = item.mediaMetadata
+        return LibraryItem(key, source, sourceId, if (source == "Local") sourceId else null, metadata.title?.toString().orEmpty().ifBlank { title }, metadata.artist?.toString().orEmpty().ifBlank { artist }, metadata.artworkUri?.toString() ?: artworkUrl, player?.duration?.takeIf { it > 0L } ?: duration)
+    }
+
     fun updateLikeState(trackTitle: String, trackArtist: String) {
-        val key = "like_" + (trackTitle + "_" + trackArtist).hashCode()
-        liked = context.getSharedPreferences("musicnova_likes", 0).getBoolean(key, false)
+        val key = currentLibraryItem()?.mediaKey
+        if (key != null) scope.launch {
+            liked = dao.isFavorite(key) || context.getSharedPreferences("musicnova_likes", 0).getBoolean("like_" + (trackTitle + "_" + trackArtist).hashCode(), false)
+        } else {
+            liked = context.getSharedPreferences("musicnova_likes", 0).getBoolean("like_" + (trackTitle + "_" + trackArtist).hashCode(), false)
+        }
     }
 
     fun toggleLike() {
-        val key = "like_" + (title + "_" + artist).hashCode()
         val next = !liked
         liked = next
-        context.getSharedPreferences("musicnova_likes", 0).edit().putBoolean(key, next).apply()
+        context.getSharedPreferences("musicnova_likes", 0).edit().putBoolean("like_" + (title + "_" + artist).hashCode(), next).apply()
+        currentLibraryItem()?.let { item -> scope.launch {
+            if (next) dao.saveFavorite(FavoriteEntity(item.mediaKey, item.source, item.sourceId, item.contentUri, item.title, item.artist, item.artworkUri, item.durationMs))
+            else dao.removeFavorite(item.mediaKey)
+        } }
+    }
+
+    fun addCurrentToPlaylist(playlistId: Long) {
+        val item = currentLibraryItem() ?: return
+        scope.launch {
+            dao.addPlaylistTrack(PlaylistTrackEntity(playlistId = playlistId, source = item.source, sourceId = item.sourceId, contentUri = item.contentUri, title = item.title, artist = item.artist, artworkUri = item.artworkUri, durationMs = item.durationMs, position = playlistTracks.size))
+            showPlaylistPicker = false
+        }
+    }
+
+    fun playLibraryItem(item: LibraryItem) {
+        scope.launch {
+            val uri = when (item.source.lowercase()) {
+                "local" -> item.contentUri ?: item.sourceId
+                "audius" -> AudiusRepository.streamUrl(item.sourceId)
+                "jamendo" -> JamendoRepository.streamUrl(item.sourceId)
+                else -> null
+            }
+            if (uri.isNullOrBlank()) { playbackMessage = "This track is unavailable right now. Check your internet connection."; return@launch }
+            val mediaId = if (item.source.equals("Local", true)) "local:" + uri else item.source.lowercase() + ":" + item.sourceId
+            val mediaItem = MediaItem.Builder().setMediaId(mediaId).setUri(Uri.parse(uri))
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setArtworkUri(item.artworkUri?.let(Uri::parse)).build()).build()
+            player?.setMediaItem(mediaItem); player?.prepare(); player?.play()
+            playbackMessage = null; title = item.title; artist = item.artist; artworkUrl = item.artworkUri; currentMediaId = mediaItem.mediaId; duration = item.durationMs
+            updateLikeState(title, artist); fullPlayer = true
+        }
     }
 
     fun playTrack(index: Int) {
@@ -288,6 +365,7 @@ private fun MusicNovaApp(player: MediaController?) {
         player?.setMediaItems(items, index, 0L)
         player?.prepare()
         player?.play()
+        playbackMessage = null
         title = selected.title
         artist = selected.artist
         artworkUrl = selected.artworkUrl
@@ -308,6 +386,7 @@ private fun MusicNovaApp(player: MediaController?) {
                 playing = p.isPlaying
                 shuffleEnabled = p.shuffleModeEnabled
                 repeatEnabled = p.repeatMode != Player.REPEAT_MODE_OFF
+                playbackMessage = if (p.playerError != null) "Playback failed. Check your connection; unavailable tracks are skipped automatically." else if (p.isPlaying) null else playbackMessage
                 val metadataTitle = p.mediaMetadata.title?.toString().orEmpty()
                 val metadataArtist = p.mediaMetadata.artist?.toString().orEmpty()
                 val metadataId = p.currentMediaItem?.mediaId
@@ -326,6 +405,14 @@ private fun MusicNovaApp(player: MediaController?) {
         if (currentMediaId != null && duration > 0L) {
             updateLikeState(title, artist)
             loadLyrics(title, artist, duration)
+            currentLibraryItem()?.let { item ->
+                dao.recordRecentlyPlayed(RecentlyPlayedEntity(
+                    mediaKey = item.mediaKey, source = item.source, sourceId = item.sourceId,
+                    contentUri = item.contentUri, title = item.title, artist = item.artist,
+                    artworkUri = item.artworkUri, durationMs = item.durationMs
+                ))
+                dao.trimRecentlyPlayed()
+            }
         }
     }
 
@@ -360,6 +447,7 @@ private fun MusicNovaApp(player: MediaController?) {
         bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = Inter)
     )) {
         Surface(Modifier.fillMaxSize(), color = MusicNovaColors.Background) {
+            Box(Modifier.fillMaxSize()) {
             when {
                 lyricsScreen -> SyncedLyricsScreen(
                     title = title, artist = artist, lyrics = lyrics, positionMs = position,
@@ -383,6 +471,9 @@ private fun MusicNovaApp(player: MediaController?) {
                         }
                     },
                     onLyrics = { lyricsScreen = true },
+                    onQueue = { showQueueSheet = true },
+                    onAddToPlaylist = { showPlaylistPicker = true },
+                    playbackMessage = playbackMessage,
                     onBack = { fullPlayer = false }
                 )
                 selectedTab == 1 -> MusicSearchScreen(
@@ -410,6 +501,18 @@ private fun MusicNovaApp(player: MediaController?) {
                     onRefresh = ::refreshLocalLibrary,
                     onPlayQueue = { queue, index -> playLocalQueue(queue, index) },
                     onShuffleAll = { queue -> playLocalQueue(queue, 0, shuffle = true) },
+                    favorites = favorites,
+                    recentlyPlayed = recentlyPlayed,
+                    playlists = playlists,
+                    selectedPlaylistId = selectedPlaylistId,
+                    playlistTracks = playlistTracks,
+                    onSelectPlaylist = { selectedPlaylistId = it },
+                    onCreatePlaylist = { name -> scope.launch { dao.createPlaylist(PlaylistEntity(name = name)) } },
+                    onRenamePlaylist = { playlist, name -> scope.launch { dao.renamePlaylist(playlist.copy(name = name, updatedAt = System.currentTimeMillis())) } },
+                    onDeletePlaylist = { id -> scope.launch { dao.deletePlaylist(id); if (selectedPlaylistId == id) selectedPlaylistId = null } },
+                    onRemovePlaylistTrack = { id -> selectedPlaylistId?.let { playlistId -> scope.launch { dao.removePlaylistTrack(playlistId, id) } } },
+                    onRemoveFavorite = { key -> scope.launch { dao.removeFavorite(key) } },
+                    onPlayLibraryItem = ::playLibraryItem,
                     onNavigate = { selectedTab = it }
                 )
                 selectedTab == 3 -> MusicNovaSettingsScreen(
@@ -436,6 +539,9 @@ private fun MusicNovaApp(player: MediaController?) {
                     onOpenPlayer = { fullPlayer = true },
                     onTogglePlay = { if (playing) player?.pause() else player?.play() },
                 )
+            }
+            if (showQueueSheet && player != null) UpNextSheet(player, onDismiss = { showQueueSheet = false })
+            if (showPlaylistPicker) PlaylistPickerDialog(playlists, onDismiss = { showPlaylistPicker = false }, onPick = ::addCurrentToPlaylist)
             }
         }
     }
