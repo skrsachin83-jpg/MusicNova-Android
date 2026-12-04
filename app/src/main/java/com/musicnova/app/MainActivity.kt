@@ -253,7 +253,7 @@ private fun MusicNovaApp(player: MediaController?) {
             val key = "$source:$sourceId"
             var track = tracks.firstOrNull { it.id == key }
             if (track == null) track = when (source.lowercase()) {
-                "archive" -> runCatching { InternetArchiveRepository.search(sourceId).tracks.firstOrNull() }.getOrNull()
+                "archive" -> runCatching { InternetArchiveRepository.getTrack(sourceId) }.getOrNull()
                 "audius" -> runCatching { AudiusRepository.search(sourceId).tracks.firstOrNull() }.getOrNull()
                 "jamendo" -> runCatching { JamendoRepository.search(sourceId).tracks.firstOrNull() }.getOrNull()
                 else -> null
@@ -262,6 +262,15 @@ private fun MusicNovaApp(player: MediaController?) {
                 tracks = (listOf(track) + tracks.filterNot { it.id == track.id }).distinctBy { it.id }
                 playTrack(0)
             } else playbackError = "This track is no longer available online."
+        }
+    }
+
+    LaunchedEffect(currentMediaId, liked) {
+        val current = tracks.firstOrNull { it.id == currentMediaId }
+        if (liked && current != null) {
+            val source = current.id.substringBefore(":")
+            val sourceId = current.id.substringAfter(":")
+            libraryDao.setFavorite(FavoriteEntity(current.id, source, sourceId, current.title, current.artist, current.artworkUrl, current.durationSeconds))
         }
     }
 
