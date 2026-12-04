@@ -2,10 +2,14 @@ name: Android Build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'feature/**', 'release/**' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'feature/**', 'release/**' ]
   workflow_dispatch:
+
+concurrency:
+  group: musicnova-android-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -13,6 +17,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,13 +29,62 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
-      - name: Set up Gradle 8.9
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+      - name: Set up Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
+      - name: Verify merged release manifest
+        run: gradle --no-daemon :app:processReleaseManifest
+      - name: Reject sensitive manifest capabilities
+        run: |
+          MANIFEST="$(find app/build/intermediates -type f -name AndroidManifest.xml | grep 'merged_manifest/release/' | head -n 1)"
+          if [[ -z "$MANIFEST" ]]; then
+            find app/build/intermediates -type f -name AndroidManifest.xml -print
+            echo "Merged release manifest not found"
+            exit 1
+          fi
+          echo "Merged release manifest: $MANIFEST"
+          if grep -E 'BIND_NOTIFICATION_LISTENER_SERVICE|BIND_ACCESSIBILITY_SERVICE|READ_SMS|RECEIVE_SMS|SEND_SMS|READ_CALL_LOG|READ_CONTACTS|SYSTEM_ALERT_WINDOW|MANAGE_EXTERNAL_STORAGE|QUERY_ALL_PACKAGES' "$MANIFEST"; then
+            echo "Unexpected sensitive permission/service found in merged manifest"
+            exit 1
+          fi
       - name: Build debug APK
+        env:
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+          GITHUB_SHA: ${{ github.sha }}
         run: gradle --no-daemon assembleDebug
+      - name: Verify packaged launcher icon
+        run: |
+          $ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | grep -i icon
+      - name: Build signed release APK when signing secrets exist
+        env:
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+          GITHUB_SHA: ${{ github.sha }}
+          MUSICNOVA_KEYSTORE_BASE64: ${{ secrets.MUSICNOVA_KEYSTORE_BASE64 }}
+          MUSICNOVA_STORE_PASSWORD: ${{ secrets.MUSICNOVA_STORE_PASSWORD }}
+          MUSICNOVA_KEY_ALIAS: ${{ secrets.MUSICNOVA_KEY_ALIAS }}
+          MUSICNOVA_KEY_PASSWORD: ${{ secrets.MUSICNOVA_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$MUSICNOVA_KEYSTORE_BASE64" && -n "$MUSICNOVA_STORE_PASSWORD" && -n "$MUSICNOVA_KEY_ALIAS" && -n "$MUSICNOVA_KEY_PASSWORD" ]]; then
+            echo "$MUSICNOVA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/musicnova-release.jks"
+            export MUSICNOVA_STORE_FILE="$RUNNER_TEMP/musicnova-release.jks"
+            gradle --no-daemon assembleRelease
+          else
+            echo "Release signing secrets not configured; skipping release APK."
+          fi
+      - name: Upload merged manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: musicnova-merged-release-manifest
+          path: app/build/intermediates/merged_manifest/release/**/AndroidManifest.xml
+          if-no-files-found: warn
+      - name: Upload signed release APK
+        if: hashFiles('app/build/outputs/apk/release/app-release.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: musicnova-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
