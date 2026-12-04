@@ -361,6 +361,7 @@ private fun MusicNovaApp(player: MediaController?) {
                 selectedTab == 3 -> MusicNovaSettingsScreen(
                     onBack = { selectedTab = 0 },
                     buildInfo = "Build: " + BuildConfig.VERSION_NAME + " (" + BuildConfig.GIT_SHA + ")",
+                    onNavigate = { selectedTab = it },
                     onSetWallpaper = {
                         val wallpaperIntent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
                             .putExtra(
