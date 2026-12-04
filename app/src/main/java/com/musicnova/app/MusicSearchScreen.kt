@@ -57,7 +57,7 @@ fun MusicSearchScreen(
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (query.isBlank()) "Discover music" else "Results", color = MusicNovaColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Text("Audius + Jamendo", color = MusicNovaColors.Accent, fontSize = 11.sp)
+            Text("Audius + Jamendo + Internet Archive", color = MusicNovaColors.Accent, fontSize = 11.sp)
         }
         when {
             loading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = MusicNovaColors.Accent) }

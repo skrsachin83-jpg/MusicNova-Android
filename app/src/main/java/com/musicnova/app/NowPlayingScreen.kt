@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
@@ -58,7 +59,11 @@ fun NowPlayingScreen(
     onLyrics: () -> Unit,
     onBack: () -> Unit,
     companionMode: Boolean = false,
-    onLockScreenLyrics: (() -> Unit)? = null
+    onLockScreenLyrics: (() -> Unit)? = null,
+    onQueue: () -> Unit = {},
+    playbackLoading: Boolean = false,
+    playbackError: String? = null,
+    onRetry: () -> Unit = {}
 ) {
     val accent = palette.vibrant
     Column(
@@ -103,6 +108,13 @@ fun NowPlayingScreen(
                 Icon(if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Like", tint = if (isLiked) accent else MusicNovaColors.SecondaryText)
             }
         }
+        if (playbackLoading && !companionMode) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = accent, trackColor = MusicNovaColors.Surface)
+        if (playbackError != null && !companionMode) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(playbackError, color = MusicNovaColors.SecondaryText, fontSize = 12.sp)
+                androidx.compose.material3.TextButton(onClick = onRetry) { Text("Retry", color = accent) }
+            }
+        }
         if (companionMode) {
             androidx.compose.material3.LinearProgressIndicator(
                 progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f,
@@ -133,6 +145,7 @@ fun NowPlayingScreen(
             }
             IconButton(onClick = onNext) { Icon(Icons.Default.SkipNext, "Next", tint = MusicNovaColors.Text, modifier = Modifier.size(34.dp)) }
             IconButton(onClick = onRepeat) { Icon(Icons.Default.Repeat, "Repeat", tint = if (repeatEnabled) accent else MusicNovaColors.SecondaryText) }
+            IconButton(onClick = onQueue) { Icon(Icons.Default.PlaylistPlay, "Up next", tint = MusicNovaColors.SecondaryText) }
         }
         LyricsPreviewCard(lyrics, positionMs, accent, onLyrics)
         if (companionMode && onLockScreenLyrics != null) {

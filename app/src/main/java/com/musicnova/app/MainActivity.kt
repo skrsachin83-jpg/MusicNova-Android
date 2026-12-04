@@ -4,14 +4,11 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
-import android.provider.Settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.setContent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,15 +88,15 @@ private fun MusicNovaApp(player: MediaController?) {
     var tracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
     var audiusOffset by remember { mutableIntStateOf(0) }
     var jamendoOffset by remember { mutableIntStateOf(0) }
+    var archivePage by remember { mutableIntStateOf(1) }
     var catalogQuery by remember { mutableStateOf<String?>(null) }
     var hasMoreCatalog by remember { mutableStateOf(true) }
     var loadingMore by remember { mutableStateOf(false) }
     var catalogGeneration by remember { mutableIntStateOf(0) }
-    var localTracks by remember { mutableStateOf<List<LocalTrack>>(emptyList()) }
-    var localPermissionGranted by remember { mutableStateOf(LocalMusicRepository.hasAudioPermission(context)) }
-    var localLoading by remember { mutableStateOf(false) }
-    var localError by remember { mutableStateOf<String?>(null) }
-    var localQuery by remember { mutableStateOf("") }
+    val libraryDao = remember { MusicLibraryDatabase.get(context).dao() }
+    var queueVisible by remember { mutableStateOf(false) }
+    var playbackLoading by remember { mutableStateOf(false) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var selectedGenre by remember { mutableStateOf("For You") }
     var loading by remember { mutableStateOf(true) }
@@ -126,68 +123,6 @@ private fun MusicNovaApp(player: MediaController?) {
         muted = animateColorAsState(albumPalette.muted, animationSpec = tween(700), label = "album-muted").value
     )
 
-    val audioPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        localPermissionGranted = granted
-        if (!granted) localError = "Audio permission was not granted. You can enable it in app settings."
-    }
-
-    fun refreshLocalLibrary() {
-        if (!localPermissionGranted) return
-        scope.launch {
-            localLoading = true
-            localError = null
-            try {
-                localTracks = LocalMusicRepository.load(context)
-            } catch (exception: Exception) {
-                localError = exception.localizedMessage ?: "Unable to read local music."
-            } finally {
-                localLoading = false
-            }
-        }
-    }
-
-    fun localMediaItems(queue: List<LocalTrack>): List<MediaItem> = queue.map { track ->
-        MediaItem.Builder()
-            .setMediaId("local:${track.id}")
-            .setUri(track.contentUri)
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(track.title)
-                    .setArtist(track.artist)
-                    .setAlbumTitle(track.album)
-                    .setArtworkUri(track.artworkUri)
-                    .build()
-            )
-            .build()
-    }
-
-    fun playLocalQueue(queue: List<LocalTrack>, startIndex: Int, shuffle: Boolean = false) {
-        val activePlayer = player ?: return
-        if (queue.isEmpty()) return
-        val items = localMediaItems(queue)
-        activePlayer.shuffleModeEnabled = shuffle
-        activePlayer.setMediaItems(items, startIndex.coerceIn(items.indices), 0L)
-        activePlayer.prepare()
-        activePlayer.play()
-        val selected = queue[startIndex.coerceIn(queue.indices)]
-        title = selected.title
-        artist = selected.artist
-        artworkUrl = selected.artworkUri?.toString()
-        currentMediaId = "local:${selected.id}"
-        duration = selected.durationMs
-        lyrics = null
-        val localLikeKey = "like_" + (title + "_" + artist).hashCode()
-        liked = context.getSharedPreferences("musicnova_likes", 0).getBoolean(localLikeKey, false)
-        fullPlayer = true
-        lyricsScreen = false
-    }
-
-    LaunchedEffect(selectedTab, localPermissionGranted) {
-        if (selectedTab == 2 && localPermissionGranted && localTracks.isEmpty()) refreshLocalLibrary()
-    }
-
     fun loadMusic(search: String? = null) {
         catalogGeneration += 1
         val generation = catalogGeneration
@@ -198,6 +133,7 @@ private fun MusicNovaApp(player: MediaController?) {
             catalogQuery = search?.takeIf { it.isNotBlank() }
             audiusOffset = 0
             jamendoOffset = 0
+            archivePage = 1
             hasMoreCatalog = true
             try {
                 val audius = runCatching {
@@ -206,15 +142,18 @@ private fun MusicNovaApp(player: MediaController?) {
                 val jamendo = runCatching {
                     if (catalogQuery == null) JamendoRepository.trending(0) else JamendoRepository.search(catalogQuery!!, 0)
                 }
+                val archive = runCatching { InternetArchiveRepository.search(catalogQuery.orEmpty(), 1) }
                 if (generation != catalogGeneration) return@launch
                 val a = audius.getOrNull()
                 val j = jamendo.getOrNull()
-                tracks = ((a?.tracks ?: emptyList()) + (j?.tracks ?: emptyList())).distinctBy { it.id }
+                val ia = archive.getOrNull()
+                tracks = ((a?.tracks ?: emptyList()) + (j?.tracks ?: emptyList()) + (ia?.tracks ?: emptyList())).distinctBy { it.id }
                 audiusOffset = a?.nextOffset ?: 0
                 jamendoOffset = j?.nextOffset ?: 0
-                hasMoreCatalog = (a?.hasMore == true) || (j?.hasMore == true)
+                archivePage = ia?.nextOffset ?: 2
+                hasMoreCatalog = (a?.hasMore == true) || (j?.hasMore == true) || (ia?.hasMore == true)
                 if (tracks.isEmpty()) {
-                    error = if (audius.isFailure && jamendo.isFailure)
+                    error = if (audius.isFailure && jamendo.isFailure && archive.isFailure)
                         "Music catalog is temporarily unavailable. Check your internet and try again."
                     else if (catalogQuery != null) "Is category me abhi gaane nahi mile"
                     else "No playable tracks found."
@@ -239,14 +178,17 @@ private fun MusicNovaApp(player: MediaController?) {
                     if (catalogQuery == null) JamendoRepository.trending(jamendoOffset)
                     else JamendoRepository.search(catalogQuery!!, jamendoOffset)
                 }
+                val archive = runCatching { InternetArchiveRepository.search(catalogQuery.orEmpty(), archivePage) }
                 if (generation != catalogGeneration) return@launch
                 val a = audius.getOrNull()
                 val j = jamendo.getOrNull()
-                val next = (a?.tracks ?: emptyList()) + (j?.tracks ?: emptyList())
+                val ia = archive.getOrNull()
+                val next = (a?.tracks ?: emptyList()) + (j?.tracks ?: emptyList()) + (ia?.tracks ?: emptyList())
                 tracks = (tracks + next).distinctBy { it.id }
                 if (a != null) audiusOffset = a.nextOffset
                 if (j != null) jamendoOffset = j.nextOffset
-                hasMoreCatalog = (a?.hasMore == true) || (j?.hasMore == true)
+                if (ia != null) archivePage = ia.nextOffset
+                hasMoreCatalog = (a?.hasMore == true) || (j?.hasMore == true) || (ia?.hasMore == true)
                 if (next.isEmpty() && a == null && j == null) {
                     error = "More music could not be loaded. Check your connection and try again."
                 }
@@ -276,6 +218,13 @@ private fun MusicNovaApp(player: MediaController?) {
         val next = !liked
         liked = next
         context.getSharedPreferences("musicnova_likes", 0).edit().putBoolean(key, next).apply()
+        val track = tracks.firstOrNull { it.id == currentMediaId }
+        if (track != null) scope.launch {
+            val source = track.id.substringBefore(":")
+            val sourceId = track.id.substringAfter(":")
+            if (next) libraryDao.setFavorite(FavoriteEntity(track.id, source, sourceId, track.title, track.artist, track.artworkUrl, track.durationSeconds))
+            else libraryDao.removeFavorite(track.id)
+        }
     }
 
     fun playTrack(index: Int) {
@@ -299,12 +248,48 @@ private fun MusicNovaApp(player: MediaController?) {
         lyricsScreen = false
     }
 
+    fun playSavedTrack(source: String, sourceId: String) {
+        scope.launch {
+            val key = "$source:$sourceId"
+            var track = tracks.firstOrNull { it.id == key }
+            if (track == null) track = when (source.lowercase()) {
+                "archive" -> runCatching { InternetArchiveRepository.getTrack(sourceId) }.getOrNull()
+                "audius" -> runCatching { AudiusRepository.search(sourceId).tracks.firstOrNull() }.getOrNull()
+                "jamendo" -> runCatching { JamendoRepository.search(sourceId).tracks.firstOrNull() }.getOrNull()
+                else -> null
+            }
+            if (track != null) {
+                tracks = (listOf(track) + tracks.filterNot { it.id == track.id }).distinctBy { it.id }
+                playTrack(0)
+            } else playbackError = "This track is no longer available online."
+        }
+    }
+
+    LaunchedEffect(currentMediaId, liked) {
+        val current = tracks.firstOrNull { it.id == currentMediaId }
+        if (liked && current != null) {
+            val source = current.id.substringBefore(":")
+            val sourceId = current.id.substringAfter(":")
+            libraryDao.setFavorite(FavoriteEntity(current.id, source, sourceId, current.title, current.artist, current.artworkUrl, current.durationSeconds))
+        }
+    }
+
+    LaunchedEffect(currentMediaId) {
+        val track = tracks.firstOrNull { it.id == currentMediaId } ?: return@LaunchedEffect
+        val source = track.id.substringBefore(":")
+        val sourceId = track.id.substringAfter(":")
+        libraryDao.addRecent(RecentlyPlayedEntity(source = source, sourceId = sourceId, title = track.title, artist = track.artist, artworkUrl = track.artworkUrl, durationSeconds = track.durationSeconds))
+        libraryDao.trimRecent()
+    }
+
     LaunchedEffect(Unit) { loadMusic() }
     LaunchedEffect(player) {
         while (true) {
             player?.let { p ->
                 position = p.currentPosition.coerceAtLeast(0L)
                 duration = p.duration.takeIf { it > 0L } ?: duration
+                playbackLoading = p.playbackState == Player.STATE_BUFFERING
+                playbackError = p.playerError?.message?.let { "Offline or stream unavailable. Check your connection and retry." }
                 playing = p.isPlaying
                 shuffleEnabled = p.shuffleModeEnabled
                 repeatEnabled = p.repeatMode != Player.REPEAT_MODE_OFF
@@ -360,6 +345,7 @@ private fun MusicNovaApp(player: MediaController?) {
         bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = Inter)
     )) {
         Surface(Modifier.fillMaxSize(), color = MusicNovaColors.Background) {
+            if (queueVisible && player != null) UpNextSheet(player) { queueVisible = false }
             when {
                 lyricsScreen -> SyncedLyricsScreen(
                     title = title, artist = artist, lyrics = lyrics, positionMs = position,
@@ -383,7 +369,11 @@ private fun MusicNovaApp(player: MediaController?) {
                         }
                     },
                     onLyrics = { lyricsScreen = true },
-                    onBack = { fullPlayer = false }
+                    onBack = { fullPlayer = false },
+                    onQueue = { queueVisible = true },
+                    playbackLoading = playbackLoading,
+                    playbackError = playbackError,
+                    onRetry = { playbackError = null; player?.prepare(); player?.play() }
                 )
                 selectedTab == 1 -> MusicSearchScreen(
                     query = query, onQueryChange = { query = it }, selectedGenre = selectedGenre,
@@ -394,22 +384,10 @@ private fun MusicNovaApp(player: MediaController?) {
                     onSearch = { loadMusic(query) }, onPlay = ::playTrack,
                     selectedTab = selectedTab, onTab = { selectedTab = it }
                 )
-                selectedTab == 2 -> LocalMusicLibraryScreen(
-                    permissionGranted = localPermissionGranted,
-                    tracks = localTracks,
-                    loading = localLoading,
-                    error = localError,
-                    query = localQuery,
-                    onQueryChange = { localQuery = it },
-                    onRequestPermission = {
-                        audioPermissionLauncher.launch(LocalMusicRepository.requiredPermission())
-                    },
-                    onOpenAppSettings = {
-                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-                    },
-                    onRefresh = ::refreshLocalLibrary,
-                    onPlayQueue = { queue, index -> playLocalQueue(queue, index) },
-                    onShuffleAll = { queue -> playLocalQueue(queue, 0, shuffle = true) },
+                selectedTab == 2 -> OnlineLibraryScreen(
+                    dao = libraryDao,
+                    currentTrack = tracks.firstOrNull { it.id == currentMediaId },
+                    onPlay = ::playSavedTrack,
                     onNavigate = { selectedTab = it }
                 )
                 selectedTab == 3 -> MusicNovaSettingsScreen(
