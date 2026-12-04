@@ -405,7 +405,7 @@ private fun HomeScreen(
     )
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painter = painterResource(R.mipmap.ic_launcher), contentDescription = "MusicNova logo", modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
+            Image(painter = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "MusicNova logo", modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B1020)), contentScale = ContentScale.Fit)
             Spacer(Modifier.width(8.dp))
             Text("Music", color = MusicNovaColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text("Nova", color = MusicNovaColors.Accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -416,7 +416,7 @@ private fun HomeScreen(
             .background(Brush.linearGradient(listOf(Color(0xFF101A2B), Color(0xFF252044), Color(0xFF11131D))))
             .padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(
-                painter = painterResource(R.mipmap.ic_launcher),
+                painter = painterResource(R.drawable.ic_launcher_foreground),
                 contentDescription = "MusicNova logo",
                 modifier = Modifier.size(104.dp),
                 contentScale = ContentScale.Fit
