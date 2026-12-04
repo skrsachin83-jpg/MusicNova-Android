@@ -35,3 +35,11 @@ Online music discovery and streaming app for Android. Package: `com.musicnova.ap
 - Offline downloads must be implemented only for tracks whose provider/API explicitly grants downloadable media and whose license permits it.
 
 - Home catalog headings explicitly identify the in-app trending/search results as Audius, so users can distinguish playable in-app tracks from external provider searches.
+
+
+## Bulk music catalog loading
+- Home starts with Audius trending tracks plus Jamendo's official trending chart when the Jamendo client ID is configured.
+- Each catalog batch requests up to 50 Audius tracks and 100 Jamendo tracks. Use **Load 150 more tracks** in Home or Search to fetch the next pages; the sources may return fewer playable tracks.
+- Both integrations use documented offset pagination. The app deduplicates by source-qualified track ID and keeps the existing list while appending the next page.
+- Audius results are filtered for streamability and gated tracks are excluded. Jamendo playback remains subject to its API terms and each track's licence.
+- This is metadata discovery plus provider-authorized streaming, not a bulk MP3 downloader or a permanent mirror of either provider's catalogue. The visible in-memory list is not a promise that every track remains available indefinitely.
