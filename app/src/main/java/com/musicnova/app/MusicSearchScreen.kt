@@ -28,6 +28,9 @@ fun MusicSearchScreen(
     tracks: List<OnlineTrack>,
     loading: Boolean,
     error: String?,
+    loadingMore: Boolean,
+    hasMore: Boolean,
+    onLoadMore: () -> Unit,
     onSearch: () -> Unit,
     onPlay: (Int) -> Unit,
     selectedTab: Int,
@@ -79,6 +82,16 @@ fun MusicSearchScreen(
                             }
                             Text(formatDuration(track.durationSeconds * 1000L), color = MusicNovaColors.SecondaryText, fontSize = 10.sp)
                             IconButton(onClick = { onPlay(index) }) { Icon(Icons.Default.PlayCircle, "Play", tint = MusicNovaColors.Accent) }
+                        }
+                    }
+                    item {
+                        if (hasMore || loadingMore) {
+                            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                Button(onClick = onLoadMore, enabled = !loadingMore, colors = ButtonDefaults.buttonColors(containerColor = MusicNovaColors.Accent)) {
+                                    if (loadingMore) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MusicNovaColors.Background)
+                                    else Text("Load 150 more tracks", color = MusicNovaColors.Background)
+                                }
+                            }
                         }
                     }
                 }
