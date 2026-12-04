@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun MusicNovaSettingsScreen(onBack: () -> Unit, onSetWallpaper: () -> Unit) {
+fun MusicNovaSettingsScreen(onBack: () -> Unit, onSetWallpaper: () -> Unit, buildInfo: String) {
     Column(
         Modifier.fillMaxSize().background(MusicNovaColors.Background).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -37,9 +37,9 @@ fun MusicNovaSettingsScreen(onBack: () -> Unit, onSetWallpaper: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = MusicNovaColors.Text)
             }
-            Text("Settings", color = MusicNovaColors.Text, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Profile", color = MusicNovaColors.Text, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MusicNovaColors.Surface).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MusicNovaColors.Surface).padding(18.dp)) {\n            androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(R.mipmap.ic_launcher), contentDescription = "MusicNova logo", modifier = Modifier.size(104.dp).align(Alignment.CenterHorizontally))\n            Text("MusicNova", color = MusicNovaColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp))\n            Text(buildInfo, color = MusicNovaColors.SecondaryText, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 14.dp))
             Text("LIVE WALLPAPER", color = MusicNovaColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
             Text(
                 "Turn your current music into a live wallpaper with blurred album art, album colors and synced lyrics.",
