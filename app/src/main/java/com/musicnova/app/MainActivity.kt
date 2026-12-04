@@ -185,10 +185,19 @@ private fun MusicNovaApp(player: MediaController?) {
             loading = true
             error = null
             try {
-                tracks = if (search.isNullOrBlank()) AudiusRepository.trending() else AudiusRepository.search(search)
-                if (tracks.isEmpty()) error = "No playable tracks found. Try another search."
-            } catch (_: Exception) {
-                error = "Music catalog is temporarily unavailable. Check your internet and try again."
+                val audius = runCatching {
+                    if (search.isNullOrBlank()) AudiusRepository.trending() else AudiusRepository.search(search)
+                }
+                val jamendo = if (search.isNullOrBlank()) Result.success(emptyList()) else
+                    runCatching { JamendoRepository.search(search) }
+                tracks = (audius.getOrDefault(emptyList()) + jamendo.getOrDefault(emptyList()))
+                    .distinctBy { it.id }
+                if (tracks.isEmpty()) {
+                    error = if (audius.isFailure && jamendo.isFailure)
+                        "Music catalog is temporarily unavailable. Check your internet and try again."
+                    else if (!search.isNullOrBlank()) "Is category me abhi kam gaane hain"
+                    else "No playable tracks found."
+                }
             } finally { loading = false }
         }
     }
