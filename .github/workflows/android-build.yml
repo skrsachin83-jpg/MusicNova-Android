@@ -33,7 +33,13 @@ jobs:
         run: gradle --no-daemon :app:processReleaseManifest
       - name: Reject sensitive manifest capabilities
         run: |
-          MANIFEST="app/build/intermediates/merged_manifest/release/processReleaseManifest/AndroidManifest.xml"
+          MANIFEST="$(find app/build/intermediates -type f -name AndroidManifest.xml | grep 'merged_manifest/release/' | head -n 1)"
+          if [[ -z "$MANIFEST" ]]; then
+            find app/build/intermediates -type f -name AndroidManifest.xml -print
+            echo "Merged release manifest not found"
+            exit 1
+          fi
+          echo "Merged release manifest: $MANIFEST"
           if grep -E 'BIND_NOTIFICATION_LISTENER_SERVICE|BIND_ACCESSIBILITY_SERVICE|READ_SMS|RECEIVE_SMS|SEND_SMS|READ_CALL_LOG|READ_CONTACTS|SYSTEM_ALERT_WINDOW|MANAGE_EXTERNAL_STORAGE|QUERY_ALL_PACKAGES' "$MANIFEST"; then
             echo "Unexpected sensitive permission/service found in merged manifest"
             exit 1
@@ -66,7 +72,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: musicnova-merged-release-manifest
-          path: app/build/intermediates/merged_manifest/release/processReleaseManifest/AndroidManifest.xml
+          path: app/build/intermediates/merged_manifest/release/**/AndroidManifest.xml
           if-no-files-found: warn
       - name: Upload signed release APK
         if: hashFiles('app/build/outputs/apk/release/app-release.apk') != ''
