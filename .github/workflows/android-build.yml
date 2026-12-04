@@ -31,6 +31,13 @@ jobs:
           gradle-version: '8.11.1'
       - name: Verify merged release manifest
         run: gradle --no-daemon :app:processReleaseManifest
+      - name: Reject sensitive manifest capabilities
+        run: |
+          MANIFEST="app/build/intermediates/merged_manifest/release/processReleaseManifest/AndroidManifest.xml"
+          if grep -E 'BIND_NOTIFICATION_LISTENER_SERVICE|BIND_ACCESSIBILITY_SERVICE|READ_SMS|RECEIVE_SMS|SEND_SMS|READ_CALL_LOG|READ_CONTACTS|SYSTEM_ALERT_WINDOW|MANAGE_EXTERNAL_STORAGE|QUERY_ALL_PACKAGES' "$MANIFEST"; then
+            echo "Unexpected sensitive permission/service found in merged manifest"
+            exit 1
+          fi
       - name: Build debug APK
         env:
           JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
@@ -38,7 +45,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - name: Verify packaged launcher icon
         run: |
-          aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | grep -i icon
+          $ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | grep -i icon
       - name: Build signed release APK when signing secrets exist
         env:
           JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
