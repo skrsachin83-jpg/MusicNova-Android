@@ -94,6 +94,7 @@ private fun MusicNovaApp(player: MediaController?) {
     var catalogQuery by remember { mutableStateOf<String?>(null) }
     var hasMoreCatalog by remember { mutableStateOf(true) }
     var loadingMore by remember { mutableStateOf(false) }
+    var catalogGeneration by remember { mutableIntStateOf(0) }
     var localTracks by remember { mutableStateOf<List<LocalTrack>>(emptyList()) }
     var localPermissionGranted by remember { mutableStateOf(LocalMusicRepository.hasAudioPermission(context)) }
     var localLoading by remember { mutableStateOf(false) }
@@ -188,6 +189,8 @@ private fun MusicNovaApp(player: MediaController?) {
     }
 
     fun loadMusic(search: String? = null) {
+        catalogGeneration += 1
+        val generation = catalogGeneration
         scope.launch {
             loading = true
             loadingMore = false
@@ -203,6 +206,7 @@ private fun MusicNovaApp(player: MediaController?) {
                 val jamendo = runCatching {
                     if (catalogQuery == null) JamendoRepository.trending(0) else JamendoRepository.search(catalogQuery!!, 0)
                 }
+                if (generation != catalogGeneration) return@launch
                 val a = audius.getOrNull()
                 val j = jamendo.getOrNull()
                 tracks = ((a?.tracks ?: emptyList()) + (j?.tracks ?: emptyList())).distinctBy { it.id }
@@ -215,12 +219,15 @@ private fun MusicNovaApp(player: MediaController?) {
                     else if (catalogQuery != null) "Is category me abhi gaane nahi mile"
                     else "No playable tracks found."
                 }
-            } finally { loading = false }
+            } finally {
+                if (generation == catalogGeneration) loading = false
+            }
         }
     }
 
     fun loadMoreMusic() {
         if (loading || loadingMore || !hasMoreCatalog) return
+        val generation = catalogGeneration
         scope.launch {
             loadingMore = true
             try {
@@ -232,6 +239,7 @@ private fun MusicNovaApp(player: MediaController?) {
                     if (catalogQuery == null) JamendoRepository.trending(jamendoOffset)
                     else JamendoRepository.search(catalogQuery!!, jamendoOffset)
                 }
+                if (generation != catalogGeneration) return@launch
                 val a = audius.getOrNull()
                 val j = jamendo.getOrNull()
                 val next = (a?.tracks ?: emptyList()) + (j?.tracks ?: emptyList())
@@ -242,7 +250,9 @@ private fun MusicNovaApp(player: MediaController?) {
                 if (next.isEmpty() && a == null && j == null) {
                     error = "More music could not be loaded. Check your connection and try again."
                 }
-            } finally { loadingMore = false }
+            } finally {
+                if (generation == catalogGeneration) loadingMore = false
+            }
         }
     }
 
@@ -516,7 +526,7 @@ private fun HomeScreen(
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                             Button(onClick = onLoadMore, enabled = !loadingMore, colors = ButtonDefaults.buttonColors(containerColor = MusicNovaColors.Accent)) {
                                 if (loadingMore) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MusicNovaColors.Background)
-                                else Text("Load 150 more tracks", color = MusicNovaColors.Background)
+                                else Text("Load more (up to 150)", color = MusicNovaColors.Background)
                             }
                         }
                     }
