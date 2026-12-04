@@ -4,6 +4,5 @@
     <string name="music_wallpaper_description">Live music wallpaper with blurred album art, album colors and synced lyrics.</string>
     <string name="local_audio_permission_title">Allow access to music</string>
     <string name="local_audio_permission_rationale">MusicNova reads audio files on this device to build your local music library. Files are not uploaded or copied to an online music service.</string>
-    <color name="splash_background">#0B0B10</color>
 </resources>
 
