@@ -11,7 +11,9 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0.0"\n        buildConfigField("String", "JAMENDO_CLIENT_ID", "\"${(System.getenv("JAMENDO_CLIENT_ID") ?: "").replace("\\", "\\\\").replace("\"", "\\\"")}\"")\n        buildConfigField("String", "GIT_SHA", "\"${(System.getenv("GITHUB_SHA") ?: "local").take(7)}\"")
+        versionName = "1.0.0"
+        buildConfigField("String", "JAMENDO_CLIENT_ID", "\"${(System.getenv("JAMENDO_CLIENT_ID") ?: "").replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "GIT_SHA", "\"${(System.getenv("GITHUB_SHA") ?: "local").take(7)}\"")
     }
     signingConfigs {
         create("release") {
@@ -40,7 +42,8 @@ android {
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.activity:activity-compose:1.10.0")\n    implementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("androidx.activity:activity-compose:1.10.0")
+    implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
