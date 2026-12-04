@@ -34,6 +34,9 @@ object AudiusRepository {
     suspend fun search(query: String, offset: Int = 0): CatalogPage =
         requestTracks("/tracks/search?query=${Uri.encode(query)}", offset)
 
+    fun streamUrl(trackId: String): String =
+        "$BASE/tracks/${Uri.encode(trackId)}/stream?app_name=$APP_NAME"
+
     private suspend fun requestTracks(path: String, offset: Int): CatalogPage = withContext(Dispatchers.IO) {
         val url = Uri.parse("$BASE$path").buildUpon()
             .appendQueryParameter("limit", PAGE_SIZE.toString())

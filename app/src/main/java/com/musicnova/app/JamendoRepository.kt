@@ -14,6 +14,31 @@ object JamendoRepository {
     suspend fun trending(offset: Int = 0): CatalogPage =
         requestTracks("/charts/track/", null, offset)
 
+    suspend fun streamUrl(trackId: String): String? = withContext(Dispatchers.IO) {
+        val clientId = BuildConfig.JAMENDO_CLIENT_ID.trim()
+        if (clientId.isEmpty()) return@withContext null
+        val url = Uri.parse("$ENDPOINT/tracks/").buildUpon()
+            .appendQueryParameter("client_id", clientId)
+            .appendQueryParameter("format", "json")
+            .appendQueryParameter("id", trackId)
+            .appendQueryParameter("audioformat", "mp32")
+            .build().toString()
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "MusicNova-Android/1.0")
+        }
+        try {
+            if (connection.responseCode !in 200..299) return@withContext null
+            val results = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                .optJSONArray("results") ?: return@withContext null
+            results.optJSONObject(0)?.optString("audio")?.takeIf { it.startsWith("https://") }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun search(query: String, offset: Int = 0): CatalogPage {
         if (query.isBlank()) return trending(offset)
         return requestTracks("/tracks/", query, offset)
