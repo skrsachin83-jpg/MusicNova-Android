@@ -41,7 +41,7 @@ fun MusicNovaSettingsScreen(onBack: () -> Unit, onSetWallpaper: () -> Unit, buil
             Text("Profile", color = MusicNovaColors.Text, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MusicNovaColors.Surface).padding(18.dp)) {
-            androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(R.mipmap.ic_launcher), contentDescription = "MusicNova logo", modifier = Modifier.size(104.dp).align(Alignment.CenterHorizontally))
+            androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground), contentDescription = "MusicNova logo", modifier = Modifier.size(104.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF0B1020)).padding(12.dp).align(Alignment.CenterHorizontally))
             Text("MusicNova", color = MusicNovaColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp))
             Text(buildInfo, color = MusicNovaColors.SecondaryText, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 14.dp))
             Text("LIVE WALLPAPER", color = MusicNovaColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
