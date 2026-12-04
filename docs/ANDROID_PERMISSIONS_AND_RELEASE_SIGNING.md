@@ -18,7 +18,7 @@ The app manifest intentionally declares only:
 - `POST_NOTIFICATIONS`
 - `WAKE_LOCK`
 
-The legacy `READ_EXTERNAL_STORAGE` permission was removed. As a result, the in-app local audio library permission flow is intended for Android 13+; Android 8–12 devices may not be able to enumerate local audio files until a compatible legacy access strategy is added.
+`READ_EXTERNAL_STORAGE` is declared with `maxSdkVersion=32` for Android 12 and older. Android 13+ uses `READ_MEDIA_AUDIO`.
 
 Manifest merger removal markers are included for SMS, call log, contacts, overlay, package install, all-files access, and package visibility permissions. The Notification Listener service was removed from the app manifest and Companion Mode access UI was removed. This intentionally disables reading other apps' playback metadata in this safer build.
 
@@ -89,3 +89,12 @@ The workflow can then decode the keystore to a temporary runner file and pass th
 ## Google Play Protect
 
 Removing unnecessary permissions and the Notification Listener service reduces sensitive access, but does not guarantee that Play Protect will allow an internet-sideloaded APK. Test through a Play Console internal testing track, provide an accurate privacy policy and Data safety form, use a stable release signing key, and submit a Play Protect appeal if Google continues to block a clean build. Do not ask users to disable Play Protect.
+
+
+## Online music sources and licensing
+
+MusicNova combines the official Audius API with the Jamendo API v3.0 for in-app search and playback. Jamendo is queried only when the GitHub Actions secret `JAMENDO_CLIENT_ID` is configured; if it is blank, Jamendo is skipped and Audius continues to work.
+
+Jamendo's free API access is non-commercial. Before monetizing MusicNova, distributing music commercially, or using streams in a revenue-generating service, review Jamendo's current API terms and obtain the appropriate licences/permissions for each track. A public API stream URL is not a blanket commercial music licence.
+
+No scraping, stream-ripping, DRM circumvention, or audio extraction from YouTube, Spotify, JioSaavn, or other third-party services is implemented.
