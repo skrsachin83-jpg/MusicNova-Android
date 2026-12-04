@@ -103,6 +103,7 @@ private fun MusicNovaApp(player: MediaController?) {
     val context = LocalContext.current
     var tracks by remember { mutableStateOf<List<OnlineTrack>>(emptyList()) }
     var homeQuery by remember { mutableStateOf("") }
+    var platformQuery by remember { mutableStateOf("") }
     var selectedGenre by remember { mutableStateOf("For You") }
     var loadingOnline by remember { mutableStateOf(true) }
     var onlineError by remember { mutableStateOf<String?>(null) }
@@ -328,6 +329,8 @@ private fun MusicNovaApp(player: MediaController?) {
                             onPlay = ::playLocal
                         )
                         else -> PlatformScreen(
+                            query = platformQuery,
+                            onQueryChange = { platformQuery = it },
                             onOpen = { url ->
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                             }
@@ -398,11 +401,35 @@ private fun HomeScreen(
     onExplore: () -> Unit
 ) {
     val categories = listOf(
-        "For You" to "", "Hindi" to "Hindi", "Bollywood" to "Bollywood",
-        "Punjabi" to "Punjabi", "Haryanvi" to "Haryanvi", "Bhojpuri" to "Bhojpuri",
-        "Marathi" to "Marathi", "Bengali" to "Bengali", "Tamil" to "Tamil",
-        "Telugu" to "Telugu", "Rap" to "Rap hip hop", "English" to "English pop",
-        "Pop" to "Pop", "Rock" to "Rock", "EDM" to "EDM electronic",
+        "For You" to "",
+        "Hindi" to "Hindi",
+        "Bollywood" to "Bollywood",
+        "Punjabi" to "Punjabi",
+        "Haryanvi" to "Haryanvi",
+        "Bhojpuri" to "Bhojpuri",
+        "Marathi" to "Marathi",
+        "Bengali" to "Bengali",
+        "Tamil" to "Tamil",
+        "Telugu" to "Telugu",
+        "Kannada" to "Kannada",
+        "Malayalam" to "Malayalam",
+        "Gujarati" to "Gujarati",
+        "Odia" to "Odia",
+        "Assamese" to "Assamese",
+        "Urdu" to "Urdu",
+        "Kashmiri" to "Kashmiri",
+        "Konkani" to "Konkani",
+        "Manipuri" to "Manipuri",
+        "Sanskrit" to "Sanskrit",
+        "Sindhi" to "Sindhi",
+        "Dogri" to "Dogri",
+        "Santali" to "Santali",
+        "Maithili" to "Maithili",
+        "Rap" to "Rap hip hop",
+        "English" to "English pop",
+        "Pop" to "Pop",
+        "Rock" to "Rock",
+        "EDM" to "EDM electronic",
         "Devotional" to "Devotional"
     )
     Column(Modifier.fillMaxSize()) {
@@ -597,7 +624,11 @@ private fun LibraryScreen(
 }
 
 @Composable
-private fun PlatformScreen(onOpen: (String) -> Unit) {
+private fun PlatformScreen(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onOpen: (String) -> Unit
+) {
     val platforms = listOf(
         Triple("Spotify", "Official Spotify search", "https://open.spotify.com/search/"),
         Triple("YouTube Music", "Official YouTube Music search", "https://music.youtube.com/search?q="),
@@ -608,15 +639,27 @@ private fun PlatformScreen(onOpen: (String) -> Unit) {
         Triple("Audiomack", "Hip-hop and independent music", "https://audiomack.com/search/"),
         Triple("Deezer", "Official Deezer search", "https://www.deezer.com/search/"),
         Triple("Bandcamp", "Independent artists and releases", "https://bandcamp.com/search?q="),
-        Triple("Audius", "Independent music • also playable on Home", "https://audius.co/search/")
+        Triple("Audius", "Independent music • also playable on Home", "https://audius.co/search/"),
+        Triple("Jamendo", "Independent music and artist licensing", "https://www.jamendo.com/search")
     )
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Text("Music platforms", fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-        Text("Open provider apps or official websites.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+        Text("Search a song or artist, then open the provider.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            placeholder = { Text("Song, artist or album…") },
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp)
+        )
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(platforms, key = { it.first }) { platform ->
                 Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onOpen(platform.third + Uri.encode("popular music")) },
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        onOpen(platform.third + Uri.encode(query.ifBlank { "popular music" }))
+                    },
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     shape = RoundedCornerShape(17.dp)
                 ) {
