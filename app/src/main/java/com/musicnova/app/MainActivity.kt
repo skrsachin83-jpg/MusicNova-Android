@@ -311,12 +311,13 @@ private fun MusicNovaApp(player: MediaController?) {
     }
 
     fun updateLikeState(trackTitle: String, trackArtist: String) {
-        val key = currentLibraryItem()?.mediaKey
-        if (key != null) scope.launch {
-            liked = dao.isFavorite(key) || context.getSharedPreferences("musicnova_likes", 0).getBoolean("like_" + (trackTitle + "_" + trackArtist).hashCode(), false)
-        } else {
-            liked = context.getSharedPreferences("musicnova_likes", 0).getBoolean("like_" + (trackTitle + "_" + trackArtist).hashCode(), false)
-        }
+        val item = currentLibraryItem()
+        val legacyLiked = context.getSharedPreferences("musicnova_likes", 0).getBoolean("like_" + (trackTitle + "_" + trackArtist).hashCode(), false)
+        if (item != null) scope.launch {
+            val saved = dao.isFavorite(item.mediaKey)
+            if (legacyLiked && !saved) dao.saveFavorite(FavoriteEntity(item.mediaKey, item.source, item.sourceId, item.contentUri, item.title, item.artist, item.artworkUri, item.durationMs))
+            liked = saved || legacyLiked
+        } else liked = legacyLiked
     }
 
     fun toggleLike() {

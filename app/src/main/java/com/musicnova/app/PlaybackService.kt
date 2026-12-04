@@ -30,6 +30,7 @@ class PlaybackService : MediaSessionService() {
     private var activeTrackId: String? = null
     private var trackLoadJob: Job? = null
     private val retryAttempted = mutableSetOf<String>()
+    private var consecutiveFailures = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -44,7 +45,13 @@ class PlaybackService : MediaSessionService() {
             .build()
         mediaSession = MediaSession.Builder(this, player).build()
         player.addListener(object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishCurrentTrack()
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
+                    retryAttempted.clear()
+                    consecutiveFailures = 0
+                }
+                publishCurrentTrack()
+            }
             override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) = publishCurrentTrack()
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -68,12 +75,14 @@ class PlaybackService : MediaSessionService() {
                             return@launch
                         }
                     }
-                    if (player.hasNextMediaItem()) {
+                    consecutiveFailures += 1
+                    val failureLimit = player.mediaItemCount.coerceAtLeast(1).coerceAtMost(3)
+                    if (consecutiveFailures >= failureLimit || !player.hasNextMediaItem()) {
+                        player.pause()
+                    } else {
                         player.seekToNextMediaItem()
                         player.prepare()
                         player.play()
-                    } else {
-                        player.pause()
                     }
                 }
             }
