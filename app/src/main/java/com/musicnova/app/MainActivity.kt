@@ -187,6 +187,7 @@ private fun MusicNovaApp(player: MediaController?) {
     }
 
     fun playOnline(index: Int) {
+        val activePlayer = player ?: return
         val selected = tracks.getOrNull(index) ?: return
         val queue = tracks.map { track ->
             MediaItem.Builder()
@@ -202,9 +203,9 @@ private fun MusicNovaApp(player: MediaController?) {
                 )
                 .build()
         }
-        player?.setMediaItems(queue, index, 0L)
-        player?.prepare()
-        player?.play()
+        activePlayer.setMediaItems(queue, index, 0L)
+        activePlayer.prepare()
+        activePlayer.play()
         title = selected.title
         artist = selected.artist
         artworkUrl = selected.artworkUrl
@@ -212,6 +213,7 @@ private fun MusicNovaApp(player: MediaController?) {
     }
 
     fun playLocal(index: Int, queueSongs: List<LocalSong>) {
+        val activePlayer = player ?: return
         val selected = queueSongs.getOrNull(index) ?: return
         val queue = queueSongs.map { song ->
             MediaItem.Builder()
@@ -227,9 +229,9 @@ private fun MusicNovaApp(player: MediaController?) {
                 )
                 .build()
         }
-        player?.setMediaItems(queue, index, 0L)
-        player?.prepare()
-        player?.play()
+        activePlayer.setMediaItems(queue, index, 0L)
+        activePlayer.prepare()
+        activePlayer.play()
         title = selected.title
         artist = selected.artist
         artworkUrl = selected.artworkUri
@@ -264,16 +266,18 @@ private fun MusicNovaApp(player: MediaController?) {
         Surface(Modifier.fillMaxSize(), color = Ivory) {
             Column(Modifier.fillMaxSize()) {
                 if (fullPlayer) {
-                    FullPlayer(
-                        title = title,
-                        artist = artist,
-                        artworkUrl = artworkUrl,
-                        position = position,
-                        duration = duration,
-                        playing = playing,
-                        player = player,
-                        onBack = { fullPlayer = false }
-                    )
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        FullPlayer(
+                            title = title,
+                            artist = artist,
+                            artworkUrl = artworkUrl,
+                            position = position,
+                            duration = duration,
+                            playing = playing,
+                            player = player,
+                            onBack = { fullPlayer = false }
+                        )
+                    }
                 } else {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 16.dp),
@@ -287,6 +291,7 @@ private fun MusicNovaApp(player: MediaController?) {
                         Icon(Icons.Default.GraphicEq, contentDescription = "MusicNova", tint = Gold)
                     }
 
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (selectedTab) {
                         0 -> HomeScreen(
                             tracks = tracks,
@@ -327,6 +332,7 @@ private fun MusicNovaApp(player: MediaController?) {
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                             }
                         )
+                    }
                     }
 
                     if (player?.currentMediaItem != null) {
