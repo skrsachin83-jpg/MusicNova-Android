@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -27,6 +28,7 @@ class PlaybackService : MediaSessionService() {
     private var lyricsTrackId: String? = null
     private var activeTrackId: String? = null
     private var trackLoadJob: Job? = null
+    private val retriedMediaIds = mutableSetOf<String>()
 
     override fun onCreate() {
         super.onCreate()
@@ -35,6 +37,28 @@ class PlaybackService : MediaSessionService() {
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishCurrentTrack()
             override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) = publishCurrentTrack()
+            override fun onPlayerError(error: PlaybackException) {
+                val failed = player.currentMediaItem ?: return
+                val mediaId = failed.mediaId
+                if (!retriedMediaIds.add(mediaId)) {
+                    if (player.hasNextMediaItem()) player.seekToNextMediaItem() else player.pause()
+                    return
+                }
+                serviceScope.launch {
+                    val freshUrl = runCatching { OnlineStreamResolver.refresh(mediaId) }.getOrNull()
+                    if (player.currentMediaItem?.mediaId != mediaId) return@launch
+                    if (freshUrl != null) {
+                        val index = player.currentMediaItemIndex
+                        player.replaceMediaItem(index, failed.buildUpon().setUri(freshUrl).build())
+                        player.prepare()
+                        player.play()
+                    } else if (player.hasNextMediaItem()) {
+                        player.seekToNextMediaItem()
+                    } else {
+                        player.pause()
+                    }
+                }
+            }
         })
         serviceScope.launch {
             while (isActive) {
